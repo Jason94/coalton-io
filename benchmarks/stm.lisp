@@ -56,18 +56,16 @@ data structure, such as lock or atomic based ones)."
       (scheduler <- (new-bounded-scheduler n-threads))
       (pool <- (new-worker-pool n-threads scheduler))
       ;; Run the benchmark
-      (wrap-io (b:start (b:current-timer)))
-      (do-repeat-io n-threads
-        (do-submit-job_ pool
-          (do-repeat-io work-per-thread
-            (do-run-tx
-              (modify-tvar tvar 1+)))))
-      ;; Cleanup and verify correctness
-      (request-shutdown pool)
-      (await pool)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer)))
+      (b:sample-io
+       (do
+        (do-repeat-io n-threads
+          (do-submit-job_ pool
+            (do-repeat-io work-per-thread
+              (do-run-tx
+                (modify-tvar tvar 1+)))))
+        (request-shutdown pool)
+        (await pool)))
+      ;; Verify correctness
       (val <- (run-tx (read-tvar tvar)))
       (do-when (/= val workload)
         (raise (BE
@@ -95,25 +93,23 @@ synchronized data structure, such as lock or atomic based ones)."
       (scheduler <- (new-bounded-scheduler n-threads))
       (pool <- (new-worker-pool n-threads scheduler))
       ;; Run the benchmark
-      (wrap-io (b:start (b:current-timer)))
-      (do-repeat-io n-threads
-        (do-submit-job_ pool
-          (do-repeat-io iterations-per-thread
-            (do-run-tx
-              (modify-tvar tvar1 1+)
-              (modify-tvar tvar2 1+)
-              (modify-tvar tvar3 1+)
-              (modify-tvar tvar4 1+)
-              (modify-tvar tvar5 1+)
-              (modify-tvar tvar6 1+)
-              (modify-tvar tvar7 1+)
-              (modify-tvar tvar8 1+)))))
-      ;; Cleanup and verify correctness
-      (request-shutdown pool)
-      (await pool)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer)))
+      (b:sample-io
+       (do
+        (do-repeat-io n-threads
+          (do-submit-job_ pool
+            (do-repeat-io iterations-per-thread
+              (do-run-tx
+                (modify-tvar tvar1 1+)
+                (modify-tvar tvar2 1+)
+                (modify-tvar tvar3 1+)
+                (modify-tvar tvar4 1+)
+                (modify-tvar tvar5 1+)
+                (modify-tvar tvar6 1+)
+                (modify-tvar tvar7 1+)
+                (modify-tvar tvar8 1+)))))
+        (request-shutdown pool)
+        (await pool)))
+      ;; Verify correctness
       (raise-result
        (do-run-tx
          (val1 <- (read-tvar tvar1))
@@ -150,20 +146,18 @@ contention."
       (scheduler <- (new-bounded-scheduler n-threads))
       (pool <- (new-worker-pool n-threads scheduler))
       ;; Run the benchmark
-      (wrap-io (b:start (b:current-timer)))
-      (do-repeat-io n-threads
-        (do-submit-job_ pool
-          (do-repeat-io iterations-per-thread
-            (do-times-io (i tarr-size)
-              (do-run-tx
-                (x <- (tr:at# tarr i))
-                (tr:set tarr i (1+ x)))))))
-      ;; Cleanup and verify correctness
-      (request-shutdown pool)
-      (await pool)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer)))
+      (b:sample-io
+       (do
+        (do-repeat-io n-threads
+          (do-submit-job_ pool
+            (do-repeat-io iterations-per-thread
+              (do-times-io (i tarr-size)
+                (do-run-tx
+                  (x <- (tr:at# tarr i))
+                  (tr:set tarr i (1+ x)))))))
+        (request-shutdown pool)
+        (await pool)))
+      ;; Verify correctness
       (sum <- (new-tvar 0))
       (do-times-io (i tarr-size)
         (do-run-tx
@@ -187,19 +181,17 @@ case scenario for the STM."
       (scheduler <- (new-bounded-scheduler n-threads))
       (pool <- (new-worker-pool n-threads scheduler))
       ;; Run the benchmark
-      (wrap-io (b:start (b:current-timer)))
-      (do-loop-times (i n-threads)
-        (do-submit-job_ pool
-          (do-repeat-io work-per-thread
-            (do-run-tx
-              (x <- (tr:at# tarr i))
-              (tr:set tarr i (1+ x))))))
-      ;; Cleanup and verify correctness
-      (request-shutdown pool)
-      (await pool)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer)))
+      (b:sample-io
+       (do
+        (do-loop-times (i n-threads)
+          (do-submit-job_ pool
+            (do-repeat-io work-per-thread
+              (do-run-tx
+                (x <- (tr:at# tarr i))
+                (tr:set tarr i (1+ x))))))
+        (request-shutdown pool)
+        (await pool)))
+      ;; Verify correctness
       (sum <- (new-tvar 0))
       (do-loop-times (i n-threads)
         (do-run-tx
@@ -222,27 +214,25 @@ wakes."
       (scheduler <- (new-bounded-scheduler n-threads))
       (pool <- (new-worker-pool n-threads scheduler))
       ;; Run the benchmark
-      (wrap-io (b:start (b:current-timer)))
-      (do-loop-times (i n-threads)
-        (do-submit-job_ pool
-          (do-loop-while
-            (val <-
-              (do-run-tx
-                (val <- (read-tvar count))
-                (cond
-                  ((>= val workload)
-                   (pure val))
-                  ((== i (mod val n-threads))
-                   (modify-tvar count 1+))
-                  (True
-                   retry))))
-            (pure (< val workload)))))
-      ;; Cleanup and verify correctness
-      (request-shutdown pool)
-      (await pool)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer)))
+      (b:sample-io
+       (do
+        (do-loop-times (i n-threads)
+          (do-submit-job_ pool
+            (do-loop-while
+              (val <-
+                (do-run-tx
+                  (val <- (read-tvar count))
+                  (cond
+                    ((>= val workload)
+                     (pure val))
+                    ((== i (mod val n-threads))
+                     (modify-tvar count 1+))
+                    (True
+                     retry))))
+              (pure (< val workload)))))
+        (request-shutdown pool)
+        (await pool)))
+      ;; Verify correctness
       (count <- (run-tx (read-tvar count)))
       (do-when (/= count workload)
         (raise
@@ -263,141 +253,121 @@ wakes."
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::small-tx-n-times 1)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::small-tx-n-times 1))))
 
 (define-benchmark small-tx-2-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::small-tx-n-times 2)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::small-tx-n-times 2))))
 
 (define-benchmark small-tx-4-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::small-tx-n-times 4)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::small-tx-n-times 4))))
 
 (define-benchmark small-tx-6-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::small-tx-n-times 6)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::small-tx-n-times 6))))
 
 (define-benchmark large-tx-1-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::large-tx-n-times 1)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::large-tx-n-times 1))))
 
 (define-benchmark large-tx-2-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::large-tx-n-times 2)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::large-tx-n-times 2))))
 
 (define-benchmark large-tx-4-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::large-tx-n-times 4)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::large-tx-n-times 4))))
 
 (define-benchmark large-tx-6-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::large-tx-n-times 6)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::large-tx-n-times 6))))
 
 (define-benchmark loop-tarr-1-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::loop-tarr-n-times 1 6)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::loop-tarr-n-times 1 6))))
 
 (define-benchmark loop-tarr-2-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::loop-tarr-n-times 2 6)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::loop-tarr-n-times 2 6))))
 
 (define-benchmark loop-tarr-4-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::loop-tarr-n-times 4 6)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::loop-tarr-n-times 4 6))))
 
 (define-benchmark loop-tarr-6-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::loop-tarr-n-times 6 6)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::loop-tarr-n-times 6 6))))
 
 (define-benchmark loop-large-tarr-1-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::loop-tarr-n-times 1 60)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::loop-tarr-n-times 1 60))))
 
 (define-benchmark loop-large-tarr-2-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::loop-tarr-n-times 2 60)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::loop-tarr-n-times 2 60))))
 
 (define-benchmark loop-large-tarr-4-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::loop-tarr-n-times 4 60)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::loop-tarr-n-times 4 60))))
 
 (define-benchmark loop-large-tarr-6-worker ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::loop-tarr-n-times 6 60)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::loop-tarr-n-times 6 60))))
 
 (define-benchmark write-separate-1-workers ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::write-separate 1)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::write-separate 1))))
 
 (define-benchmark write-separate-2-workers ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::write-separate 2)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::write-separate 2))))
 
 (define-benchmark write-separate-4-workers ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::write-separate 4)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::write-separate 4))))
 
 (define-benchmark write-separate-6-workers ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::write-separate 6)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::write-separate 6))))
 
 ;; NOTE: Not benchmarking increment-round-robin with 1 worker
 ;; because it will never retry, so it would just benchmark
@@ -407,20 +377,17 @@ wakes."
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::increment-round-robin 2)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::increment-round-robin 2))))
 
 (define-benchmark increment-round-robin-4-workers ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::increment-round-robin 4)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::increment-round-robin 4))))
 
 (define-benchmark increment-round-robin-6-workers ()
   (loop :repeat *count*
         :do
            (coalton:coalton
-            (benchmark-stm/native::increment-round-robin 6)))
-  (report trivial-benchmark::*current-timer*))
+            (benchmark-stm/native::increment-round-robin 6))))
 

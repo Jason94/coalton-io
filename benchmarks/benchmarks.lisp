@@ -5,10 +5,11 @@
 ;;; https://github.com/coalton-lang/coalton/blob/main/benchmarks/package.lisp
 
 (cl:defpackage #:io/benchmarks
-  (:use #:cl
-        #:trivial-benchmark)
+  (:use #:cl)
+  (:local-nicknames (:tb #:org.shirakumo.trivial-benchmark))
   (:export
    #:define-io-benchmark
+   #:with-benchmark-sampling
    #:run-benchmark
    #:run-benchmark-ci
    #:run-benchmarks
@@ -20,6 +21,50 @@
 ;;; Define Benchmarks
 ;;;
 
+(defvar *benchmarks* (make-hash-table))
+(defvar *benchmark-timer*)
+
+(defmacro define-benchmark (name () &body body)
+  `(progn
+     (defun ,name ()
+       (let ((*benchmark-timer* (make-instance 'tb:timer)))
+         (locally ,@body)
+         *benchmark-timer*))
+     (eval-when (:load-toplevel :execute)
+       (pushnew ',name (gethash (symbol-package ',name) *benchmarks*)))))
+
+(defmacro with-benchmark-sampling (&body body)
+  ;; Select the metrics used by the existing CSV files.
+  `(tb:with-sampling (*benchmark-timer* tb:real-time tb:run-time
+                       #+sbcl tb:system-info #+sbcl tb:gc-run-time
+                       #+(or sbcl ecl) tb:bytes-consed #+sbcl tb:eval-calls)
+     ,@body))
+
+(defparameter *benchmark-statistics*
+  '(:samples :total :minimum :maximum :median :average :deviation))
+
+(defun %timer-statistics (timer)
+  (loop :for metric :in (tb:metric-types timer)
+        :for samples = (tb:samples timer metric)
+        :collect
+        (cons metric
+              (loop :for statistic :in *benchmark-statistics*
+                    :append (list statistic (tb:compute statistic samples))))))
+
+(defun run-benchmark (package)
+  "Run a single benchmark package. Returns a hashtable of benchmark stats."
+  (let* ((benchmarks (gethash (find-package package) *benchmarks*))
+         (result (make-hash-table)))
+    (unless benchmarks
+      (error "No benchmarks registered for ~A." package))
+    (dolist (name benchmarks result)
+      (format *trace-output* "~&Benchmarking ~S~%" name)
+      (force-output *trace-output*)
+      (let ((timer (funcall name)))
+        (tb:report timer :stream *trace-output*
+                         :computations *benchmark-statistics*)
+        (setf (gethash name result) (%timer-statistics timer))))))
+
 (defparameter *all-benchmarks* '())
 
 (defmacro define-io-benchmark-package (name
@@ -29,7 +74,10 @@
         (native-package (intern (format nil "BENCHMARK-~S/NATIVE" name) 'keyword)))
     `(progn
        (pushnew ',benchmark-package *all-benchmarks*)
-       (define-benchmark-package ,benchmark-package ,@benchmark-clauses)
+       (defpackage ,benchmark-package
+         (:use #:cl)
+         (:import-from #:io/benchmarks #:define-benchmark)
+         ,@benchmark-clauses)
        (defpackage ,native-package ,@native-clauses))))
 
 (defmacro define-io-benchmark (name (&key sample-count (warmup-count 0)) &body body)
@@ -40,8 +88,7 @@
                  ,@body))
      (loop :repeat ,sample-count
            :do (with-benchmark-sampling
-                 ,@body))
-  (report trivial-benchmark::*current-timer*)))
+                 ,@body))))
 
 ;;;
 ;;; CSV helpers
@@ -94,10 +141,6 @@
 ;;; Run Benchmarks
 ;;;
 
-(defun run-benchmark (package)
-  "Run a single benchmark package. Returns a hashtable of benchmark stats."
-  (run-package-benchmarks :package package :verbose t))
-
 (defun run-benchmark-ci (package &optional (directory *default-pathname-defaults*))
   "Run a single benchmark package and write its CSV in DIRECTORY."
   (let* ((result (run-benchmark package))
@@ -112,9 +155,7 @@
                    :do (setf (gethash b-key a) (gethash b-key b)))
              a))
     (reduce #'merge-hash-tables
-            (mapcar (lambda (package)
-                      (run-package-benchmarks :package package :verbose t))
-                    (reverse *all-benchmarks*)))))
+            (mapcar #'run-benchmark (reverse *all-benchmarks*)))))
 
 (defun %call-with-benchmark-results-lock (directory function)
   (let ((lock-path (merge-pathnames ".benchmark-results.lock" directory)))

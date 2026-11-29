@@ -6,14 +6,10 @@
    #:io/monad-io
    )
   (:local-nicknames
-   (:bt #:io/utilities/bt-compat)
-   (:b #:org.shirakumo.trivial-benchmark))
+   (:bt #:io/utilities/bt-compat))
+  (:import-from #:io/io-impl/simple-io #:IO #:run-io-unhandled!)
   (:export
-   #:Timer
-   #:current-timer
-   #:start
-   #:stop
-   #:commit
+   #:sample-io
    #:s-new
    #:s-signal
    #:s-await
@@ -23,33 +19,13 @@
 (named-readtables:in-readtable coalton:coalton)
 
 (coalton-toplevel
-
-  (repr :native b:Timer)
-  (define-type Timer)
-
-  (declare current-timer (Void -> Timer))
-  (define (current-timer)
-    (lisp (-> Timer) ()
-      b::*current-timer*))
-
-  (declare start (Timer -> Unit))
-  (define (start timer)
-    (lisp (-> :a) (timer)
-      (b:start timer))
-    Unit)
-
-  (declare stop (Timer -> Unit))
-  (define (stop timer)
-    (lisp (-> :a) (timer)
-      (b::stop timer))
-    Unit)
-
-  (declare commit (Timer -> Unit))
-  (define (commit timer)
-    (lisp (-> :a) (timer)
-      (b::commit timer))
-    Unit)
-  )
+  (declare sample-io (IO :a -> IO :a))
+  (define (sample-io workload)
+    (let run = (fn () (run-io-unhandled! workload)))
+    (wrap-io
+      (lisp (-> :a) (run)
+        (io/benchmarks:with-benchmark-sampling
+          (cl:funcall run))))))
 
 (coalton-toplevel
   (declare s-new (MonadIo :m => :m bt:Semaphore))

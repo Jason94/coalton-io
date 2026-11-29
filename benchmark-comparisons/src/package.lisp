@@ -3,7 +3,6 @@
 (define-io-benchmark-package queue-comparison
   ((:local-nicknames
     (:io/benchmarks #:coalton-comparison/benchmarks)
-    (:b #:org.shirakumo.trivial-benchmark)
     (:bt #:bordeaux-threads)
     (:ch #:coalton/threads/channel)
     (:fl #:cl-freelock)
@@ -21,7 +20,6 @@
   ((:local-nicknames
     (:io/benchmarks #:coalton-comparison/benchmarks)
     (:at #:atomics)
-    (:b #:org.shirakumo.trivial-benchmark)
     (:bt #:bordeaux-threads)
     (:lp #:lparallel)
     (:lpk #:lparallel.kernel)
@@ -30,7 +28,7 @@
   (:local-nicknames
    (:arr #:coalton/lisparray)
    (:atomic #:coalton/threads/atomic)
-   (:b #:org.shirakumo.trivial-benchmark)
+   (:io/benchmarks #:coalton-comparison/benchmarks)
    (:comp #:benchmark-scheduler-comparison)
    (:iter #:coalton/iterator)
    (:math #:coalton/math)
@@ -46,7 +44,6 @@
 (define-io-benchmark-package stm-comparison
   ((:local-nicknames
     (:io/benchmarks #:coalton-comparison/benchmarks)
-    (:b #:org.shirakumo.trivial-benchmark)
     (:bt #:bordeaux-threads)
     (:stm #:stmx)))
   (:use #:cl))
