@@ -153,3 +153,17 @@
           (satisfy-future p 10)))
       (await-future f)))
   (is (== 10 result)))
+
+(define-test test-already-abandoned-promise ()
+  (let result =
+    (do-run-io!
+      ((Tuple f t) <-
+        (do-fork-future_ (_)
+          (pure Unit)))
+      (await t)
+      (sleep 1000)
+      (try-all
+       (await-future f))))
+  (is (== (the (Optional String) None)
+          result)))
+  

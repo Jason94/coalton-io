@@ -6,6 +6,7 @@
    #:coalton/monad/classes
    #:coalton/experimental/do-control-core
    #:io/utils
+   #:io/utilities/garbage-compat
    #:io/classes/exceptions
    #:io/classes/monad-io
    #:io/classes/thread
@@ -14,6 +15,9 @@
   (:export
    #:Future
    #:Promise
+
+   #:FutureException
+   #:AbandonedPromise
    
    #:new-future
    #:fork-future
@@ -30,18 +34,22 @@
 
 (coalton-toplevel
 
-  (repr :transparent)
   (define-type (Future :a)
     "A concurrent value that starts empty, and can be satisfied or failed by the
 associated `Promise`. Once a future is completed, it cannot be overwritten."
-    (Future% (MVar (Result Dynamic :a))))
+    (Future% (MVar (Result Dynamic :a))
+             (WeakPointer (Promise :a))))
 
   (inline)
   (declare f-mvar% (Future :a -> MVar (Result Dynamic :a)))
-  (define (f-mvar% (Future% mvar))
+  (define (f-mvar% (Future% mvar _))
     mvar)
 
-  (repr :transparent)
+  (inline)
+  (declare f-prom% (Future :a -> WeakPointer (Promise :a)))
+  (define (f-prom% (Future% _ prm))
+    prm)
+
   (define-type (Promise :a)
     "Used to satisfy or fail the associated `Future`."
     (Promise% (MVar (Result Dynamic :a))))
@@ -50,6 +58,9 @@ associated `Promise`. Once a future is completed, it cannot be overwritten."
   (declare p-mvar% (Promise :a -> MVar (Result Dynamic :a)))
   (define (p-mvar% (Promise% mvar))
     mvar)
+
+  (define-exception FutureException
+    AbandonedPromise)
 
   (inline)
   (declare new-future (Threads :rt :t :m => :m (Tuple (Future :a) (Promise :a))))
@@ -60,7 +71,9 @@ The `Promise` is not owned by any thread. It can be transferred between threads,
 always guarantee a thread safe satisfaction or failure of the `Future`."
     (wrap-io
      (let mvar = (new-empty-mvar%))
-     (Tuple (Future% mvar) (Promise% mvar))))
+     (let p = (Promise% mvar))
+     (let f = (Future% mvar (make-weak-pointer p)))
+     (Tuple f p)))
 
   (inline)
   (declare await-future ((Threads :rt :t :m) (Exceptions :m)
@@ -74,8 +87,12 @@ Does not clear `f`. Repeated awaits to `f` will return the same result.
 
 Concurrent:
   - If `f` is not completed, blocks until `f` is completed."
-    (raise-result-dynamic
-     (read-mvar (f-mvar% f) :timeout timeout)))
+    (do
+     (alive? <- (wrap-io (weak-pointer-alive? (f-prom% f))))
+     (if alive?
+         (raise-result-dynamic
+          (read-mvar (f-mvar% f) :timeout timeout))
+      (raise AbandonedPromise))))
 
   (inline)
   (declare satisfy-future (Threads :rt :t :m => Promise :a * :a -> :m Boolean))
