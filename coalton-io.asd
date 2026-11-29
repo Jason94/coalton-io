@@ -213,8 +213,8 @@ mutable variables, multithreading, and several data structures to safely share s
   :components ((:module "benchmarks"
                 :serial t
                 :components
-                ((:file "benchmark-utils")
-                 (:file "benchmarks")
+                ((:file "benchmarks")
+                 (:file "benchmark-utils")
                  (:file "simple-io")
                  (:file "runtime")
                  (:file "queues")

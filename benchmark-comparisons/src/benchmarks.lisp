@@ -24,15 +24,6 @@
   "Return the existing coalton-io benchmark names matched by this package."
   (copy-list *selected-coalton-benchmarks*))
 
-(declaim (inline timer-start timer-stop-and-commit))
-
-(defun timer-start ()
-  (b:start b::*current-timer*))
-
-(defun timer-stop-and-commit ()
-  (b::stop b::*current-timer*)
-  (b::commit b::*current-timer*))
-
 (defun make-start-gate ()
   (bt:make-semaphore))
 
@@ -70,10 +61,9 @@
                              (declare (ignore i))
                              ,enqueue-form))))))
                 (sleep 0.002)
-                (timer-start)
-                (open-start-gate gate 1)
-                (join-all threads)
-                (timer-stop-and-commit)))))
+                (io/benchmarks:with-benchmark-sampling
+                  (open-start-gate gate 1)
+                  (join-all threads))))))
 
 (defmacro define-pairs-benchmark
     (name thread-count make-queue-form enqueue-form try-pop-form)
@@ -101,10 +91,9 @@
                                       (when presentp
                                         (return))))))))))
                 (sleep 0.002)
-                (timer-start)
-                (open-start-gate gate ,thread-count)
-                (join-all threads)
-                (timer-stop-and-commit)))))
+                (io/benchmarks:with-benchmark-sampling
+                  (open-start-gate gate ,thread-count)
+                  (join-all threads))))))
 
 (defmacro define-try-pipeline-benchmark
     (name producer-count consumer-count
@@ -143,13 +132,12 @@
                                       (when presentp
                                         (return))))))))))
                 (sleep 0.002)
-                (timer-start)
-                (open-start-gate
-                 gate
-                 (+ ,producer-count ,consumer-count))
-                (join-all producers)
-                (join-all consumers)
-                (timer-stop-and-commit)))))
+                (io/benchmarks:with-benchmark-sampling
+                  (open-start-gate
+                   gate
+                   (+ ,producer-count ,consumer-count))
+                  (join-all producers)
+                  (join-all consumers))))))
 
 ;;; Matches UNBOUNDED-ENQUEUE-X-TASKS-1-THREAD.
 

@@ -45,14 +45,11 @@
           (do-repeat-io tasks-per-take-thread
             (take-mvar mvar))))
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await putters)
-      (await takers)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await putters)
+        (await takers)))
       (empty? <- (is-empty-mvar mvar))
       (do-when (not empty?)
         (raise (BE "blocking transfer left the MVar full"))))))
@@ -80,14 +77,11 @@
               (result <- (try-take-mvar mvar))
               (pure (none? result))))))
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await putters)
-      (await takers)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await putters)
+        (await takers)))
       (empty? <- (is-empty-mvar mvar))
       (do-when (not empty?)
         (raise (BE "nonblocking transfer left the MVar full"))))))
@@ -106,13 +100,10 @@
             (put-mvar mvar Unit)
             (take-mvar mvar))))
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
       (empty? <- (is-empty-mvar mvar))
       (do-when (not empty?)
         (raise (BE "blocking fill/drain left the MVar full"))))))
@@ -135,13 +126,10 @@
               (result <- (try-take-mvar mvar))
               (pure (none? result))))))
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
       (empty? <- (is-empty-mvar mvar))
       (do-when (not empty?)
         (raise (BE "nonblocking fill/drain left the MVar full"))))))
@@ -159,13 +147,10 @@
           (do-repeat-io tasks-per-thread
             (read-mvar mvar))))
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
       (empty? <- (is-empty-mvar mvar))
       (do-when empty?
         (raise (BE "read-mvar emptied the MVar"))))))
@@ -186,13 +171,10 @@
               ((Some _) (pure Unit))
               ((None) (raise (BE "try-read-mvar returned None for a full MVar")))))))
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
       (empty? <- (is-empty-mvar mvar))
       (do-when empty?
         (raise (BE "successful try-read-mvar emptied the MVar"))))))
@@ -213,13 +195,10 @@
               ((None) (pure Unit))
               ((Some _) (raise (BE "try-read-mvar returned Some for an empty MVar")))))))
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
       (empty? <- (is-empty-mvar mvar))
       (do-when (not empty?)
         (raise (BE "unsuccessful try-read-mvar filled the MVar"))))))
@@ -237,13 +216,10 @@
           (do-repeat-io tasks-per-thread
             (swap-mvar mvar Unit))))
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
       (empty? <- (is-empty-mvar mvar))
       (do-when empty?
         (raise (BE "swap-mvar left the MVar empty"))))))
@@ -261,13 +237,10 @@
           (do-repeat-io tasks-per-thread
             (with-mvar_ mvar (fn (_) (pure Unit))))))
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
       (empty? <- (is-empty-mvar mvar))
       (do-when empty?
         (raise (BE "with-mvar_ left the MVar empty"))))))

@@ -37,15 +37,6 @@
   "Return the existing coalton-io STM benchmark names matched by this package."
   (copy-list *selected-coalton-benchmarks*))
 
-(declaim (inline timer-start timer-stop-and-commit))
-
-(defun timer-start ()
-  (b:start b::*current-timer*))
-
-(defun timer-stop-and-commit ()
-  (b::stop b::*current-timer*)
-  (b::commit b::*current-timer*))
-
 (declaim (ftype (function (fixnum) fixnum) divide-workload))
 
 (defun divide-workload (divisor)
@@ -88,11 +79,10 @@
     (dotimes (i worker-count)
       (declare (ignore i))
       (bt:wait-on-semaphore ready-gate))
-    (timer-start)
-    (bt:signal-semaphore start-gate :count worker-count)
-    (dolist (thread threads)
-      (bt:join-thread thread))
-    (timer-stop-and-commit)))
+    (io/benchmarks:with-benchmark-sampling
+      (bt:signal-semaphore start-gate :count worker-count)
+      (dolist (thread threads)
+        (bt:join-thread thread)))))
 
 (defun benchmark-small-tx (worker-count)
   (declare (type fixnum worker-count))
@@ -225,8 +215,7 @@
   `(define-benchmark ,name ()
      (declare (optimize speed))
      (loop :repeat *sample-count*
-           :do (,function ,@arguments))
-     (report b::*current-timer*)))
+           :do (,function ,@arguments))))
 
 ;;; Matches SMALL-TX-{1,2,4,6}-WORKER.
 

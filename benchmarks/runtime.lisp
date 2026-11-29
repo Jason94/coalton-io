@@ -45,17 +45,16 @@
         (wrap-io
           (v:with-capacity n-tasks)))
       ;; Run the benchmark
-      (wrap-io (b:start (b:current-timer)))
-      (do-repeat-io n-tasks
-        (wrap-io-with-runtime (rt-prx)
-          (mask-current! rt-prx)
-          (v:push! True buffer)
-          (unmask-current! rt-prx)
-          Unit))
+      (b:sample-io
+       (do
+        (do-repeat-io n-tasks
+          (wrap-io-with-runtime (rt-prx)
+            (mask-current! rt-prx)
+            (v:push! True buffer)
+            (unmask-current! rt-prx)
+            Unit))))
       ;; Cleanup
       (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
        ;; Write out the buffer to prevent SBCL from optimizing it away
        (c:write! benchmark-vector-cache (Some buffer))
        Unit)))
@@ -88,13 +87,12 @@
               Unit))))
       ;; Run the benchmark
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
       ;; Cleanup
       (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
        ;; Write out the buffers to prevent SBCL from optimizing them away
        (c:write! benchmark-vectors-cache (Some buffers))
        Unit)))
@@ -113,15 +111,14 @@
         (wrap-io
           (v:with-capacity n-tasks)))
       ;; Run the benchmark
-      (wrap-io (b:start (b:current-timer)))
-      (do-repeat-io n-tasks
-        mask-current-thread
-        (wrap-io (v:push! True buffer))
-        unmask-current-thread)
+      (b:sample-io
+       (do
+        (do-repeat-io n-tasks
+          mask-current-thread
+          (wrap-io (v:push! True buffer))
+          unmask-current-thread)))
       ;; Cleanup
       (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
        ;; Prevent optimization
        (c:write! benchmark-vector-cache (Some buffer))
        Unit)))
@@ -152,13 +149,12 @@
             unmask-current-thread)))
       ;; Run the benchmark
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
       ;; Cleanup
       (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
        ;; Prevent optimization
        (c:write! benchmark-vectors-cache (Some buffers))
        Unit)))

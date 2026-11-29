@@ -40,13 +40,11 @@
       ;; Setup benchmark
       (buffer <- (wrap-io (v:with-capacity n-tasks)))
       ;; Run the benchmark
-      (wrap-io (b:start (b:current-timer)))
-      (do-repeat-io n-tasks
-      (wrap-io (v:push! True buffer)))
+      (b:sample-io
+       (do-repeat-io n-tasks
+         (wrap-io (v:push! True buffer))))
       ;; Cleanup
       (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
        ;; Write out the buffer to prevent SBCL from optimizing it away
        (c:write! benchmark-vector-cache (Some buffer))
        Unit))
@@ -64,14 +62,11 @@
       ;; Setup benchmark
       (list <- (wrap-io (c:new Nil)))
       ;; Run the benchmark
-      (wrap-io
-       (b:start (b:current-timer)))
-      (do-repeat-io n-tasks
-        (wrap-io (c:push! list True)))
+      (b:sample-io
+       (do-repeat-io n-tasks
+         (wrap-io (c:push! list True))))
       ;; Cleanup
       (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
        ;; Write out the buffer to prevent SBCL from optimizing it away
        (c:write! benchmark-list-cache (Some (l:reverse (c:read list))))
        Unit))
@@ -93,14 +88,11 @@
             (enqueue True queue))))
       ;; Run the benchmark
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
-      ;; Cleanup
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit))
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
+      (pure Unit))
      :disable-masking *disable-masking*))
 
   (declare benchmark-dequeue-x-threads (Queue :q => UFix * UFix * IO (:q Boolean) -> Unit))
@@ -120,14 +112,11 @@
             (dequeue queue))))
       ;; Run the benchmark
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
-      ;; Cleanup
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit))
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
+      (pure Unit))
      :disable-masking *disable-masking*))
 
   (declare benchmark-enqueue-dequeue-x-threads (Queue :q => UFix * UFix * UFix * IO (:q Boolean) -> Unit))
@@ -151,15 +140,12 @@
             (dequeue queue))))
       ;; Run the benchmark
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await enqueuers)
-      (await dequeuers)
-      ;; Cleanup
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit))
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await enqueuers)
+        (await dequeuers)))
+      (pure Unit))
      :disable-masking *disable-masking*))
 
   (declare benchmark-enqueue-try-dequeue-x-threads (Queue :q => UFix * UFix * UFix * IO (:q Boolean) -> Unit))
@@ -185,15 +171,12 @@
               (pure (none? result))))))
       ;; Run the benchmark
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await enqueuers)
-      (await dequeuers)
-      ;; Cleanup
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit))
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await enqueuers)
+        (await dequeuers)))
+      (pure Unit))
      :disable-masking *disable-masking*))
 
   (declare benchmark-enqueue-try-dequeue-pairs-x-threads (Queue :q => UFix * UFix * IO (:q Boolean) -> Unit))
@@ -215,14 +198,11 @@
             loop-until-dequeue)))
       ;; Run the benchmark
       (sleep 2)
-      (wrap-io (b:start (b:current-timer)))
-      (put-mvar start-gate Unit)
-      (await threads)
-      ;; Cleanup
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer))
-       Unit))
+      (b:sample-io
+       (do
+        (put-mvar start-gate Unit)
+        (await threads)))
+      (pure Unit))
      :disable-masking *disable-masking*))
   )
 

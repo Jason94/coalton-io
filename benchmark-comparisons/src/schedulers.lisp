@@ -65,14 +65,12 @@
     (unwind-protect
          (let ((channel (lp:make-channel)))
            (sleep 0.015)
-           (b:start b::*current-timer*)
-           (dotimes (i *tasks*)
-             (declare (ignore i))
-             (lp:submit-task channel #'increment completed))
-           (await-lparallel-tasks channel)
-           (await-completion completed)
-           (b::stop b::*current-timer*)
-           (b::commit b::*current-timer*))
+           (io/benchmarks:with-benchmark-sampling
+             (dotimes (i *tasks*)
+               (declare (ignore i))
+               (lp:submit-task channel #'increment completed))
+             (await-lparallel-tasks channel)
+             (await-completion completed)))
       (lp:end-kernel :wait t))))
 
 (defun benchmark-lparallel-multi-producer (producer-count worker-count)
@@ -94,15 +92,13 @@
                                (declare (ignore i))
                                (lp:submit-task channel #'increment completed)))))))
              (sleep 0.015)
-             (b:start b::*current-timer*)
-             (unless (at:cas (atomic-value-value ready) nil t)
-               (error "Producer start gate was already open"))
-             (dolist (producer producers)
-               (bt:join-thread producer))
-             (await-lparallel-tasks channel)
-             (await-completion completed)
-             (b::stop b::*current-timer*)
-             (b::commit b::*current-timer*))
+             (io/benchmarks:with-benchmark-sampling
+               (unless (at:cas (atomic-value-value ready) nil t)
+                 (error "Producer start gate was already open"))
+               (dolist (producer producers)
+                 (bt:join-thread producer))
+               (await-lparallel-tasks channel)
+               (await-completion completed)))
         (lp:end-kernel :wait t)))))
 
 (defun submit-lparallel-task-optim (kernel completed)
@@ -118,13 +114,11 @@
     (unwind-protect
          (progn
            (sleep 0.015)
-           (b:start b::*current-timer*)
-           (dotimes (i *tasks*)
-             (declare (ignore i))
-             (submit-lparallel-task-optim kernel completed))
-           (await-completion completed)
-           (b::stop b::*current-timer*)
-           (b::commit b::*current-timer*))
+           (io/benchmarks:with-benchmark-sampling
+             (dotimes (i *tasks*)
+               (declare (ignore i))
+               (submit-lparallel-task-optim kernel completed))
+             (await-completion completed)))
       (end-kernel kernel))))
 
 (defun benchmark-lparallel-multi-producer-optim (producer-count worker-count)
@@ -146,12 +140,10 @@
       (unwind-protect
            (progn
              (sleep 0.015)
-             (b:start b::*current-timer*)
-             (unless (at:cas (atomic-value-value ready) nil t)
-               (error "Producer start gate was already open"))
-             (await-completion completed)
-             (b::stop b::*current-timer*)
-             (b::commit b::*current-timer*)
+             (io/benchmarks:with-benchmark-sampling
+               (unless (at:cas (atomic-value-value ready) nil t)
+                 (error "Producer start gate was already open"))
+               (await-completion completed))
              (dolist (producer producers)
                (bt:join-thread producer)))
         (end-kernel kernel)))))
@@ -194,18 +186,12 @@
           (cl:unwind-protect (cl:funcall run)
             (cl:funcall cleanup))))))
 
-  (declare start-sample! (Void -> Void))
-  (define (start-sample!)
-    (lisp (-> Void) ()
+  (declare sample! ((Void -> Void) -> Void))
+  (define (sample! workload)
+    (lisp (-> Void) (workload)
       (cl:sleep 0.015)
-      (b:start b::*current-timer*)
-      (cl:values)))
-
-  (declare commit-sample! (Void -> Void))
-  (define (commit-sample!)
-    (lisp (-> Void) ()
-      (b::stop b::*current-timer*)
-      (b::commit b::*current-timer*)
+      (io/benchmarks:with-benchmark-sampling
+        (cl:funcall workload))
       (cl:values)))
 
   (declare submit-tasks! (CompletionCounter * arr:LispArray (par:Future UFix) -> Void))
@@ -229,11 +215,11 @@
           (futures (arr:make-uninitialized tasks)))
       (with-pool worker-count
         (fn ()
-          (start-sample!)
-          (submit-tasks! counter futures)
-          (await-tasks! futures)
-          (check-completed! counter tasks)
-          (commit-sample!)))))
+          (sample!
+           (fn ()
+            (submit-tasks! counter futures)
+            (await-tasks! futures)
+            (check-completed! counter tasks)))))))
 
   (declare benchmark-multi-producer (UFix * UFix * UFix -> Void))
   (define (benchmark-multi-producer tasks producer-count worker-count)
@@ -258,16 +244,16 @@
                               (submit-tasks! counter batch)
                               Unit)))
                          batches)))
-              (start-sample!)
-              (unless (atomic:compare-and-swap! ready False True)
-                (error "Producer start gate was already open"))
-              (iter:for-each! (fn (producer)
-                                (match (thread:join producer)
-                                  ((Unit) (values))))
-                              (iter:into-iter producers))
-              (iter:for-each! await-tasks! (iter:into-iter batches))
-              (check-completed! counter tasks)
-              (commit-sample!))))))))
+              (sample!
+               (fn ()
+                (unless (atomic:compare-and-swap! ready False True)
+                  (error "Producer start gate was already open"))
+                (iter:for-each! (fn (producer)
+                                  (match (thread:join producer)
+                                    ((Unit) (values))))
+                                (iter:into-iter producers))
+                (iter:for-each! await-tasks! (iter:into-iter batches))
+                (check-completed! counter tasks))))))))))
 
 (in-package #:benchmark-scheduler-comparison)
 
@@ -299,13 +285,11 @@
     (unwind-protect
          (progn
            (sleep 0.015)
-           (b:start b::*current-timer*)
-           (dotimes (i *tasks*)
-             (declare (ignore i))
-             (submit-coalton-task-optim pool completed))
-           (await-completion completed)
-           (b::stop b::*current-timer*)
-           (b::commit b::*current-timer*))
+           (io/benchmarks:with-benchmark-sampling
+             (dotimes (i *tasks*)
+               (declare (ignore i))
+               (submit-coalton-task-optim pool completed))
+             (await-completion completed)))
       (rt::stop-pool pool))))
 
 (defun benchmark-coalton-multi-producer-optim (producer-count worker-count)
@@ -327,12 +311,10 @@
       (unwind-protect
            (progn
              (sleep 0.015)
-             (b:start b::*current-timer*)
-             (unless (at:cas (atomic-value-value ready) nil t)
-               (error "Producer start gate was already open"))
-             (await-completion completed)
-             (b::stop b::*current-timer*)
-             (b::commit b::*current-timer*)
+             (io/benchmarks:with-benchmark-sampling
+               (unless (at:cas (atomic-value-value ready) nil t)
+                 (error "Producer start gate was already open"))
+               (await-completion completed))
              (dolist (producer producers)
                (bt:join-thread producer)))
         (rt::stop-pool pool)))))
@@ -340,314 +322,262 @@
 (define-benchmark lparallel-scheduler-1-producer-1-worker ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-single-producer 1))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-single-producer 1)))
 
 (define-benchmark lparallel-scheduler-1-producer-2-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-single-producer 2))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-single-producer 2)))
 
 (define-benchmark lparallel-scheduler-1-producer-4-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-single-producer 4))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-single-producer 4)))
 
 (define-benchmark lparallel-scheduler-1-producer-6-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-single-producer 6))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-single-producer 6)))
 
 (define-benchmark lparallel-scheduler-2-producers-2-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer 2 2))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer 2 2)))
 
 (define-benchmark lparallel-scheduler-4-producers-2-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer 4 2))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer 4 2)))
 
 (define-benchmark lparallel-scheduler-6-producers-2-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer 6 2))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer 6 2)))
 
 (define-benchmark lparallel-scheduler-2-producers-4-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer 2 4))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer 2 4)))
 
 (define-benchmark lparallel-scheduler-4-producers-4-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer 4 4))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer 4 4)))
 
 (define-benchmark lparallel-scheduler-6-producers-4-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer 6 4))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer 6 4)))
 
 (define-benchmark lparallel-scheduler-2-producers-6-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer 2 6))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer 2 6)))
 
 (define-benchmark lparallel-scheduler-4-producers-6-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer 4 6))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer 4 6)))
 
 (define-benchmark lparallel-scheduler-6-producers-6-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer 6 6))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer 6 6)))
 
 (define-benchmark lparallel-scheduler-1-producer-1-worker-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-single-producer-optim 1))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-single-producer-optim 1)))
 
 (define-benchmark lparallel-scheduler-1-producer-2-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-single-producer-optim 2))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-single-producer-optim 2)))
 
 (define-benchmark lparallel-scheduler-1-producer-4-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-single-producer-optim 4))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-single-producer-optim 4)))
 
 (define-benchmark lparallel-scheduler-1-producer-6-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-single-producer-optim 6))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-single-producer-optim 6)))
 
 (define-benchmark lparallel-scheduler-2-producers-2-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer-optim 2 2))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer-optim 2 2)))
 
 (define-benchmark lparallel-scheduler-4-producers-2-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer-optim 4 2))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer-optim 4 2)))
 
 (define-benchmark lparallel-scheduler-6-producers-2-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer-optim 6 2))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer-optim 6 2)))
 
 (define-benchmark lparallel-scheduler-2-producers-4-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer-optim 2 4))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer-optim 2 4)))
 
 (define-benchmark lparallel-scheduler-4-producers-4-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer-optim 4 4))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer-optim 4 4)))
 
 (define-benchmark lparallel-scheduler-6-producers-4-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer-optim 6 4))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer-optim 6 4)))
 
 (define-benchmark lparallel-scheduler-2-producers-6-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer-optim 2 6))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer-optim 2 6)))
 
 (define-benchmark lparallel-scheduler-4-producers-6-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer-optim 4 6))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer-optim 4 6)))
 
 (define-benchmark lparallel-scheduler-6-producers-6-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-lparallel-multi-producer-optim 6 6))
-  (report b::*current-timer*))
+        :do (benchmark-lparallel-multi-producer-optim 6 6)))
 
 (define-benchmark coalton-scheduler-1-producer-1-worker ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-single-producer 1))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-single-producer 1)))
 
 (define-benchmark coalton-scheduler-1-producer-2-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-single-producer 2))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-single-producer 2)))
 
 (define-benchmark coalton-scheduler-1-producer-4-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-single-producer 4))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-single-producer 4)))
 
 (define-benchmark coalton-scheduler-1-producer-6-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-single-producer 6))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-single-producer 6)))
 
 (define-benchmark coalton-scheduler-2-producers-2-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer 2 2))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer 2 2)))
 
 (define-benchmark coalton-scheduler-4-producers-2-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer 4 2))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer 4 2)))
 
 (define-benchmark coalton-scheduler-6-producers-2-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer 6 2))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer 6 2)))
 
 (define-benchmark coalton-scheduler-2-producers-4-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer 2 4))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer 2 4)))
 
 (define-benchmark coalton-scheduler-4-producers-4-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer 4 4))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer 4 4)))
 
 (define-benchmark coalton-scheduler-6-producers-4-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer 6 4))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer 6 4)))
 
 (define-benchmark coalton-scheduler-2-producers-6-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer 2 6))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer 2 6)))
 
 (define-benchmark coalton-scheduler-4-producers-6-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer 4 6))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer 4 6)))
 
 (define-benchmark coalton-scheduler-6-producers-6-workers ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer 6 6))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer 6 6)))
 
 (define-benchmark coalton-scheduler-1-producer-1-worker-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-single-producer-optim 1))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-single-producer-optim 1)))
 
 (define-benchmark coalton-scheduler-1-producer-2-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-single-producer-optim 2))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-single-producer-optim 2)))
 
 (define-benchmark coalton-scheduler-1-producer-4-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-single-producer-optim 4))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-single-producer-optim 4)))
 
 (define-benchmark coalton-scheduler-1-producer-6-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-single-producer-optim 6))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-single-producer-optim 6)))
 
 (define-benchmark coalton-scheduler-2-producers-2-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer-optim 2 2))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer-optim 2 2)))
 
 (define-benchmark coalton-scheduler-4-producers-2-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer-optim 4 2))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer-optim 4 2)))
 
 (define-benchmark coalton-scheduler-6-producers-2-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer-optim 6 2))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer-optim 6 2)))
 
 (define-benchmark coalton-scheduler-2-producers-4-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer-optim 2 4))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer-optim 2 4)))
 
 (define-benchmark coalton-scheduler-4-producers-4-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer-optim 4 4))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer-optim 4 4)))
 
 (define-benchmark coalton-scheduler-6-producers-4-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer-optim 6 4))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer-optim 6 4)))
 
 (define-benchmark coalton-scheduler-2-producers-6-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer-optim 2 6))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer-optim 2 6)))
 
 (define-benchmark coalton-scheduler-4-producers-6-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer-optim 4 6))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer-optim 4 6)))
 
 (define-benchmark coalton-scheduler-6-producers-6-workers-optim ()
   (declare (optimize speed))
   (loop :repeat *sample-count*
-        :do (benchmark-coalton-multi-producer-optim 6 6))
-  (report b::*current-timer*))
+        :do (benchmark-coalton-multi-producer-optim 6 6)))
 
 (defun run ()
   "Run the scheduler comparison benchmarks."

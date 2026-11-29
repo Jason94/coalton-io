@@ -53,16 +53,14 @@
       (completed-count <- (at:new-at-var 0))
       (pool <- (new-worker-pool n-threads scheduler))
       (sleep 15)
-      (wrap-io (b:start (b:current-timer)))
-      (do-repeat-io n-tasks
-        (do-submit-job_ pool
-          (at:modify completed-count 1+)))
-      (do-while-io
-        (val <- (at:read completed-count))
-        (pure (< val n-tasks)))
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer)))
+      (b:sample-io
+       (do
+        (do-repeat-io n-tasks
+          (do-submit-job_ pool
+            (at:modify completed-count 1+)))
+        (do-while-io
+          (val <- (at:read completed-count))
+          (pure (< val n-tasks)))))
       (request-shutdown pool)
       (await pool)
       )))
@@ -103,14 +101,12 @@
            ))))
       ;; Wait for everything to start
       (sleep 15)
-      (wrap-io (b:start (b:current-timer)))
-      (at:write ready-to-start True)
-      (do-while-io
-        (val <- (at:read completed-count))
-        (pure (< val n-tasks)))
-      (wrap-io
-       (b:stop (b:current-timer))
-       (b:commit (b:current-timer)))
+      (b:sample-io
+       (do
+        (at:write ready-to-start True)
+        (do-while-io
+          (val <- (at:read completed-count))
+          (pure (< val n-tasks)))))
       (request-shutdown pool)
       (await pool)
       (await producers)
@@ -139,8 +135,7 @@
             (benchmark-schedulers/native::benchmark-x-receives
              *tasks*
              1
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark single-producer-2-consumer-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -150,8 +145,7 @@
             (benchmark-schedulers/native::benchmark-x-receives
              *tasks*
              2
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark single-producer-4-consumer-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -161,8 +155,7 @@
             (benchmark-schedulers/native::benchmark-x-receives
              *tasks*
              4
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark single-producer-6-consumer-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -172,8 +165,7 @@
             (benchmark-schedulers/native::benchmark-x-receives
              *tasks*
              6
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark 2-producers-2-consumers-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -184,8 +176,7 @@
              *tasks*
              2
              2
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark 4-producers-2-consumers-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -196,8 +187,7 @@
              *tasks*
              4
              2
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark 6-producers-2-consumers-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -208,8 +198,7 @@
              *tasks*
              6
              2
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark 2-producers-4-consumers-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -220,8 +209,7 @@
              *tasks*
              2
              4
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark 4-producers-4-consumers-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -232,8 +220,7 @@
              *tasks*
              4
              4
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark 6-producers-4-consumers-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -244,8 +231,7 @@
              *tasks*
              6
              4
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark 2-producers-6-consumers-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -256,8 +242,7 @@
              *tasks*
              2
              6
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark 4-producers-6-consumers-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -268,8 +253,7 @@
              *tasks*
              4
              6
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark 6-producers-6-consumers-x-tasks-unbounded-scheduler ()
   (declare (optimize speed))
@@ -280,8 +264,7 @@
              *tasks*
              6
              6
-             io/conc/scheduler:new-unbounded-scheduler)))
-  (report trivial-benchmark::*current-timer*))
+             io/conc/scheduler:new-unbounded-scheduler))))
 
 (define-benchmark single-producer-1-consumer-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -291,8 +274,7 @@
             (benchmark-schedulers/native::benchmark-x-receives
              *tasks*
              1
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark single-producer-2-consumer-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -302,8 +284,7 @@
             (benchmark-schedulers/native::benchmark-x-receives
              *tasks*
              2
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark single-producer-4-consumer-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -313,8 +294,7 @@
             (benchmark-schedulers/native::benchmark-x-receives
              *tasks*
              4
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark single-producer-6-consumer-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -324,8 +304,7 @@
             (benchmark-schedulers/native::benchmark-x-receives
              *tasks*
              6
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark 2-producers-2-consumers-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -336,8 +315,7 @@
              *tasks*
              2
              2
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark 4-producers-2-consumers-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -348,8 +326,7 @@
              *tasks*
              4
              2
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark 6-producers-2-consumers-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -360,8 +337,7 @@
              *tasks*
              6
              2
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark 2-producers-4-consumers-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -372,8 +348,7 @@
              *tasks*
              2
              4
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark 4-producers-4-consumers-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -384,8 +359,7 @@
              *tasks*
              4
              4
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 
 (define-benchmark 6-producers-4-consumers-x-tasks-bounded-scheduler ()
@@ -397,8 +371,7 @@
              *tasks*
              6
              4
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark 2-producers-6-consumers-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -409,8 +382,7 @@
              *tasks*
              2
              6
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark 4-producers-6-consumers-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -421,8 +393,7 @@
              *tasks*
              4
              6
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
 
 (define-benchmark 6-producers-6-consumers-x-tasks-bounded-scheduler ()
   (declare (optimize speed))
@@ -433,5 +404,4 @@
              *tasks*
              6
              6
-             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*))))
-  (report trivial-benchmark::*current-timer*))
+             (io/conc/scheduler:new-bounded-scheduler *bounded-capacity*)))))
