@@ -7,11 +7,14 @@
    #:coalton/experimental/do-control-core
    #:io/utils
    #:io/utilities/garbage-compat
+   #:io/threads-exceptions
    #:io/classes/exceptions
    #:io/classes/monad-io
    #:io/classes/thread
    #:io/gen-impl/conc/mvar
    )
+  (:import-from #:io/utilities/bt-compat
+   #:monotonic-ms)
   (:export
    #:Future
    #:Promise
@@ -75,25 +78,55 @@ always guarantee a thread safe satisfaction or failure of the `Future`."
      (let f = (Future% mvar (make-weak-pointer p)))
      (Tuple f p)))
 
+  (define default-check-timeout (Timeout 500))
+
   (inline)
   (declare await-future ((Threads :rt :t :m) (Exceptions :m)
-                         => Future :a &key (:timeout TimeoutStrategy)
+                         => Future :a
+                         &key (:wait-timeout TimeoutStrategy) (:check-timeout TimeoutStrategy)
                          -> :m :a))
-  (define (await-future f &key (timeout NoTimeout))
+  (define (await-future f &key (wait-timeout NoTimeout) (check-timeout default-check-timeout))
     "Await for `f` to be completed. Raises an exception if `f` has failed. Can specify a
 timeout.
 
 Does not clear `f`. Repeated awaits to `f` will return the same result. Raises an
 exception if the promise associated with `f` has already been garbage collected.
 
+Will periodically poll to see if the promise has been abandoned. Pass
+`:check-timeout NoTimeout` to disable polling.
+
 Concurrent:
   - If `f` is not completed, blocks until `f` is completed."
     (do
-     (alive? <- (wrap-io (weak-pointer-alive? (f-prom% f))))
-     (if alive?
-         (raise-result-dynamic
-          (read-mvar (f-mvar% f) :timeout timeout))
-      (raise AbandonedPromise))))
+     (collected? <- (wrap-io (weak-pointer-collected? (f-prom% f))))
+     (if collected?
+         (raise AbandonedPromise)
+         (match check-timeout
+           ((NoTimeout)
+            (raise-result-dynamic
+             (read-mvar (f-mvar% f) :timeout wait-timeout)))
+           ((Timeout wait-promise)
+            (match wait-timeout
+              ((NoTimeout)
+               (rec % ()
+                 (matchM (try-all (read-mvar (f-mvar% f) :timeout check-timeout))
+                   ((Some res)
+                    (lift-result-dynamic res))
+                   ((None)
+                    (%)))))
+              ((Timeout wait-total)
+               (rec % ((timeout-val (min wait-promise wait-total)))
+                 (do
+                  (let t = (Timeout timeout-val))
+                  (do-matchM (try-all (read-mvar (f-mvar% f) :timeout t))
+                    ((Some res)
+                     (lift-result-dynamic res))
+                    ((None)
+                     ;; TODO: Use real time, don't assume wait-promise time
+                     (let rem-time = (- timeout-val wait-promise))
+                     (if (>= rem-time 0)
+                         (% rem-time)
+                         (raise (TimeoutException "Waiting for Future timed out"))))))))))))))
 
   (inline)
   (declare satisfy-future (Threads :rt :t :m => Promise :a * :a -> :m Boolean))

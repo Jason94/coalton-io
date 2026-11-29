@@ -5,7 +5,7 @@
   :maintainer "Jason Walker"
   :mailto "Jason0@pm.me"
   :license "MIT"
-  :depends-on ("uiop" "coalton" "named-readtables" "atomics" "usocket" "usocket-server")
+  :depends-on ("uiop" "coalton" "named-readtables" "atomics" "usocket" "usocket-server" "precise-time")
   :components ((:module "src"
                 :serial t
                 :components

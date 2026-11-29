@@ -202,3 +202,21 @@
        (try-read-future f))))
   (is (== (the (Optional (Optional String)) None)
           result)))
+
+(define-test test-abandon-awaited-promise ()
+  (let result =
+    (do-run-io!
+      (awaiting-gate <- s-new)
+      (result <- new-empty-mvar)
+      ((Tuple f _) <- (do-fork-future_ (p)
+                        (s-await awaiting-gate)
+                        ;; Don't allow SBCL to eliminate p, allowing earlier GC
+                        (noinline (trivial-usage p))))
+      (do-fork-thread_
+        (s-signal awaiting-gate)
+        (f-result <- (try-all
+                      (await-future f)))
+        (put-mvar result f-result))
+      (take-mvar result)))
+  (is (== (the (Optional String) None)
+          result)))
