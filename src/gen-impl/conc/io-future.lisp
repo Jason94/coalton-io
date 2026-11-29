@@ -83,7 +83,8 @@ always guarantee a thread safe satisfaction or failure of the `Future`."
     "Await for `f` to be completed. Raises an exception if `f` has failed. Can specify a
 timeout.
 
-Does not clear `f`. Repeated awaits to `f` will return the same result.
+Does not clear `f`. Repeated awaits to `f` will return the same result. Raises an
+exception if the promise associated with `f` has already been garbage collected.
 
 Concurrent:
   - If `f` is not completed, blocks until `f` is completed."
@@ -118,17 +119,23 @@ Will not overwrite a previously completed future. Returns `True` if fails the fu
     "Attempt to immediately read from `f`, returning `None` if it is empty. Raises an
 exception if `f` has failed.
 
+Raises an exception if the promise associated with `f` has already been garbage collected.
+
 Concurrent:
   - Does not block."
-    (matchM (try-read-mvar (f-mvar% f))
-      ((None)
-       (pure None))
-      ((Some res)
-       (match res
-         ((Err dyn-e)
-          (raise-dynamic dyn-e))
-         ((Ok a)
-          (pure (Some a)))))))
+    (do
+     (collected? <- (wrap-io (weak-pointer-collected? (f-prom% f))))
+     (if collected?
+         (raise AbandonedPromise)
+         (matchM (try-read-mvar (f-mvar% f))
+           ((None)
+            (pure None))
+           ((Some res)
+            (match res
+              ((Err dyn-e)
+               (raise-dynamic dyn-e))
+              ((Ok a)
+               (pure (Some a)))))))))
     
   (inline)
   (declare fork-future ((UnliftIo :r :i) (LiftTo :r :m) (Threads :rt :t :r) (Threads :rt :t :m)
