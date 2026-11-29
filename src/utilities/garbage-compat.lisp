@@ -14,6 +14,8 @@
    #:make-weak-pointer
    #:weak-pointer-alive?
    #:weak-pointer-collected?
+
+   #:force-gc
    ))
 
 (in-package :io/utilities/garbage-compat)
@@ -50,5 +52,12 @@ guarantee this."
     "Returns `True` if the target of the weak pointer has been garbage collected."
     (lisp (-> Boolean) (ptr)
       (cl:not (tg:weak-pointer-value ptr))))
+
+  (inline)
+  (declare force-gc (&key (:full Boolean) -> Void))
+  (define (force-gc &key (full False))
+    (lisp (-> :a) (full)
+      (tg:gc :full full))
+    (values))
   
   )
