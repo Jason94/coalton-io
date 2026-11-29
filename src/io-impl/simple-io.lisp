@@ -371,6 +371,6 @@ need to unlift, run, then immediately re-run a function. See, e.g., io-file:with
   (io/gen-impl/file:implement-files IO)
   (io/gen-impl/random:implement-random IO)
   (io/gen-impl/term:implement-terminal IO)
+  (io/gen-impl/unique:implement-unique-gen IO)
   (io/gen-impl/network:implement-sockets IO)
-
   )
