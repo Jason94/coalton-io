@@ -34,7 +34,11 @@
   (define (fork-delay_ op &key (unhandled LogAndSwallow) (scope Structured))
     "Delay a calculation in an IoThread. Can specify an unhandled exception strategy and
 fork scope."
-    (fork-delay op :unhandled unhandled :scope scope))
+    ;; TODO: noinline is a workaround for upstream issue in Coalton. Remove when fixed:
+    ;; https://github.com/coalton-lang/coalton/issues/2167
+    (noinline
+     (fork-delay op :unhandled unhandled :scope scope))
+    )
   )
 
 (defmacro do-fork-delay_ (cl:&body forms)
