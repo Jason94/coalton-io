@@ -1,6 +1,11 @@
 (defpackage :coalton-io/tests/future
-  (:use #:coalton #:coalton-prelude #:coalton-testing
+  (:use
+   #:coalton
+   #:coalton-prelude
+   #:coalton-testing
+   #:io/monad-io
    #:io/simple-io
+   #:io/utilities/garbage-compat
    #:io/exceptions
    #:io/thread
    #:io/conc/future
@@ -118,11 +123,23 @@
   (is (== (the (Optional String) result)
           None)))  
 
+(coalton-toplevel
+  (declare trivial-usage (:a -> IO Unit))
+  (define (trivial-usage _)
+    (pure Unit)))
+
 (define-test test-try-read-empty-future ()
   (let result =
     (do-run-io!
-      ((Tuple f _) <- new-future)
-      (try-read-future f)))
+      ((Tuple f p) <- new-future)
+      ;; Don't allow SBCL to eliminate ref to p
+      ;; Guarantee that it works even in the presence of a full GC
+      (wrap-io
+       (force-gc :full True)
+       Unit)
+      (result <- (try-read-future f))
+      (noinline (trivial-usage p))
+      (pure result)))
   (let _ = (the (Optional String) result))
   (is (== None result)))
 
@@ -153,3 +170,53 @@
           (satisfy-future p 10)))
       (await-future f)))
   (is (== 10 result)))
+
+(define-test test-await-already-abandoned-promise ()
+  (let result =
+    (do-run-io!
+      ((Tuple f t) <-
+        (do-fork-future_ (p)
+          ;; Don't allow SBCL to eliminate p, allowing earlier GC
+          (noinline (trivial-usage p))))
+      (await t)
+      (wrap-io
+       (force-gc :full True)
+       Unit)
+      (try-all
+       (await-future f))))
+  (is (== (the (Optional String) None)
+          result)))
+  
+(define-test test-try-read-already-abandoned-promise ()
+  (let result =
+    (do-run-io!
+      ((Tuple f t) <-
+        (do-fork-future_ (p)
+          ;; Don't allow SBCL to eliminate p, allowing earlier GC
+          (noinline (trivial-usage p))))
+      (await t)
+      (wrap-io
+       (force-gc :full True)
+       Unit)
+      (try-all
+       (try-read-future f))))
+  (is (== (the (Optional (Optional String)) None)
+          result)))
+
+(define-test test-abandon-awaited-promise ()
+  (let result =
+    (do-run-io!
+      (awaiting-gate <- s-new)
+      (result <- new-empty-mvar)
+      ((Tuple f _) <- (do-fork-future_ (p)
+                        (s-await awaiting-gate)
+                        ;; Don't allow SBCL to eliminate p, allowing earlier GC
+                        (noinline (trivial-usage p))))
+      (do-fork-thread_
+        (s-signal awaiting-gate)
+        (f-result <- (try-all
+                      (await-future f)))
+        (put-mvar result f-result))
+      (take-mvar result)))
+  (is (== (the (Optional String) None)
+          result)))
