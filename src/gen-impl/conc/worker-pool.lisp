@@ -22,9 +22,11 @@
    (:l #:coalton-library/list))
   (:export
    ;; Library Public
+   #:Task
    #:WorkerPool
    #:submit-task
-   #:do-submit-task
+   #:submit-chunk
+   #:submit-indexed-chunks
    #:request-shutdown
 
    ;; Library Private
@@ -67,8 +69,15 @@
       (worker-chunk%-p task)))
 
   (inline)
-  (declare to-chunk (Task :a -> Iterator :a))
-  (define (to-chunk task)
+  (declare to-chunk (it:IntoIterator :v :a => :v -> Task :a))
+  (define (to-chunk coll)
+    (let itr = (it:into-iter coll))
+    (lisp (-> Task :a) (itr)
+      (make-worker-chunk% :iterator itr)))
+
+  (inline)
+  (declare from-chunk (Task :a -> Iterator :a))
+  (define (from-chunk task)
     (lisp (-> Iterator :a) (task)
       (worker-chunk%-iterator task))) 
 
@@ -116,7 +125,7 @@
       ((shutdown? task)
        (pure Unit))
       ((chunk? task)
-       (lp:do-foreach (val (to-chunk task))
+       (lp:do-foreach (val (from-chunk task))
          (op-payload val))
        (worker-op thread-index scheduler op-payload))
       (True
@@ -161,6 +170,59 @@ Concurrent:
     (match pool
       ((WorkerPool% _ _ s)
        (submit-with (wrap-task task) timeout-strategy s))))
+
+  (inline)
+  (declare submit-chunk ((Threads :rt :t :m) (it:IntoIterator :v :a)
+                         => WorkerPool :rt :a * :v
+                         &key (:timeout-strategy TimeoutStrategy)
+                         -> :m Unit))
+  (define (submit-chunk pool tasks &key (timeout-strategy NoTimeout))
+    "Submit a chunk of tasks to the worker pool. Any jobs submitted after a shutdown
+request will be ignored.
+
+Accepts an optional timeout.
+
+Concurrent:
+  - If the pool's scheduler is backed by a bounded data structure, then this can block
+    while the scheduler is full."
+    (match pool
+      ((WorkerPool% _ _ s)
+       (submit-with (to-chunk tasks) timeout-strategy s))))
+
+  (declare submit-indexed-chunks ((Threads :rt :t :m) (Exceptions :m)
+                                  => WorkerPool :rt UFix * UFix * UFix * UFix
+                                  &key (:timeout-strategy TimeoutStrategy)
+                                  -> :m Unit))
+  (define (submit-indexed-chunks pool start end chunk-size &key (timeout-strategy NoTimeout))
+    "Submit chunks of indexed-work to the worker pool. The first chunk starts at `start`,
+and the last chunk ends at `end`, exclusive. Each chunk has size `chunk-size`, except the
+last, which has the remaining work.
+
+Any jobs submitted after a shutdown request will be ignored. Accepts an optional timeout.
+
+Concurrent:
+  - If the pool's scheduler is backed by a bounded data structure, then this can block
+    while the scheduler is full."
+    (cond
+      ((> start end)
+       (raise (InvalidArgument "Error: `start` must come before `end`")))
+      ((zero? chunk-size)
+       (raise (InvalidArgument "Error: `chunk-size` cannot be 0")))
+      ((== start end)
+       (pure Unit))
+      (True
+       (let (values n-normal-chunks rem-work) = (m:divmod (- end start) chunk-size))
+       (do
+        (lp:do-loop-times (i n-normal-chunks)
+          (let chunk-start = (+ start (* chunk-size i)))
+          (let chunk-end = (+ chunk-start chunk-size))
+          (submit-chunk pool
+                        (it:range-increasing 1 chunk-start chunk-end)
+                        :timeout-strategy timeout-strategy))
+        (do-when (not (zero? rem-work))
+          (submit-chunk pool
+                        (it:range-increasing 1 (- end rem-work) end)
+                        :timeout-strategy timeout-strategy))))))
 
   ;; TODO: Currently, submitting the sentinels does not actually guarantee a shutdown. In
   ;; practice, it does, because the current standard schedulers just wrap a single FIFO
@@ -220,83 +282,3 @@ Concurrent:
         ((WorkerPool% _ threads _)
          (unmask-finally threads f)))))
   )
-
-(defmacro do-submit-task ((pool cl:&key timeout-strategy) cl:&body body)
-  (cl:if timeout-strategy
-         `(submit-task ,pool :timeout-strategy ,timeout-strategy
-           (do
-            ,@body))
-         `(submit-task ,pool
-           (do
-            ,@body))))
-
-;; (coalton-toplevel
-;;   (derive Eq)
-;;   (define-struct IndexChunk
-;;     "A chunk of indexed work with a start and end (exclusive)."
-;;     (start UFix)
-;;     (end UFix))
-;;   )
-
-;;   (define-instance (it:IntoIterator IndexChunk UFix)
-;;     (inline)
-;;     (define (it:into-iter chunk)
-;;       (it:range-increasing 1 (.start chunk) (.end chunk))))
-
-;;   (declare submit-indexed-chunks ((UnliftIo :r :i) (LiftTo :r :m) (Threads :rt :t :i)
-;;                                   (Exceptions :i) (Scheduler :s) (Exceptions :m)
-;;                                   => WorkerPool :s :i :t * UFix * UFix * UFix * (IndexChunk -> :r :a)
-;;                                   &key (:timeout TimeoutStrategy)
-;;                                   -> :m Unit))
-;;   (define (submit-indexed-chunks pool start end chunk-size chunk->job &key (timeout NoTimeout))
-;;     "Submit chunks of indexed-work to the worker pool. The first chunk starts at `start`,
-;; and the last chunk ends at `end`, exclusive. Each chunk has size `chunk-size`, except the
-;; last, which has the remaining work. A job is responsible for executing all work inside the
-;; chunk it is passed.
-
-;; Any jobs submitted after a shutdown request will be ignored.
-
-;; Concurrent:
-;;   - If the pool's scheduler is backed by a bounded data structure, then this can block
-;;     while the scheduler is full."
-;;     (cond
-;;       ((> start end)
-;;        (raise (InvalidArgument "Error: `start` must come before `end`")))
-;;       ((zero? chunk-size)
-;;        (raise (InvalidArgument "Error: `chunk-size` cannot be 0")))
-;;       ((== start end)
-;;        (pure Unit))
-;;       (True
-;;        (let (values n-normal-chunks rem-work) = (m:divmod (- end start) chunk-size))
-;;        (do
-;;         (do-loop-times (i n-normal-chunks)
-;;           (let chunk-start = (+ start (* chunk-size i)))
-;;           (let chunk-end = (+ chunk-start chunk-size))
-;;           (submit-job-with
-;;            timeout
-;;            pool
-;;            (chunk->job (IndexChunk chunk-start chunk-end))))
-;;         (do-when (not (zero? rem-work))
-;;           (submit-job-with
-;;            timeout
-;;            pool
-;;            (chunk->job (IndexChunk (- end rem-work) end))))))))
-;;   )
-
-;; (defmacro do-submit-indexed-chunks (pool (chunk-sym (start end chunk-size cl:&key (timeout 'NoTimeout))) cl:&body body)
-;;   "Submit chunks of indexed-work to the worker pool. The first chunk starts at `start`,
-;; and the last chunk ends at `end`, exclusive. Each chunk has size `chunk-size`, except the
-;; last, which has the remaining work. A job is responsible for executing all work inside the
-;; chunk it is passed.
-
-;; Any jobs submitted after a shutdown request will be ignored.
-
-;; Concurrent:
-;;   - If the pool's scheduler is backed by a bounded data structure, then this can block
-;;     while the scheduler is full."
-;;   `(submit-indexed-chunks ,pool ,start ,end ,chunk-size
-;;     (fn (,chunk-sym)
-;;       (do
-;;        ,@body))
-;;     :timeout ,timeout))
-      
