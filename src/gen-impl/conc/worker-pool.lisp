@@ -44,12 +44,6 @@
 
 (coalton-toplevel
     
-  ;; (define-struct (WorkerPool :s :i :t)
-  ;;   "A pool of worker threads that execute jobs submitted to the pool."
-  ;;   (n-threads UFix)
-  ;;   (threads (ConcurrentGroup :t Unit))
-  ;;   (scheduler (:s (Optional (:i Unit)))))
-
   (define-type (WorkerPool :a)
     "A pool of worker threads that execute :a values submitted to the pool."
     (declare WorkerPool% ((Scheduler :s) (Concurrent :c :z)
@@ -73,12 +67,9 @@
        (worker-op thread-index scheduler op-payload))))
 
   (inline)
-  (declare new-worker-pool% ((Threads :rt :t :i)
-                             (Threads :rt :t :m)
-                             (LiftIo :i :m)
+  (declare new-worker-pool% ((Threads :rt :t :i) (Concurrent :t Unit)
+                             (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
                              (Scheduler :s)
-                             (Concurrent :t Unit)
-                             (Exceptions :m)
                              => forall (:x)
                              UFix * :s (Optional :a) * (:a -> :i :x) -> :m (WorkerPool :a)))
   (define (new-worker-pool% n-threads scheduler op-payload)
@@ -92,49 +83,43 @@ supplies conveninet default arguments."
         (raise (InvalidArgument "Worker pool must be initialized with non-zero threads."))
         (do
          (threads <-
-           (lift-io (fork-group
-                     (map (fn (i)
-                            (fork-thread (worker-op i scheduler op-payload)))
-                          (l:range 0 (1- n-threads))))))
+           (lift-io 
+            (fork-n-threads n-threads
+                            ƒi.(worker-op i scheduler op-payload))))
          (pure (WorkerPool% n-threads threads scheduler)))))
-         
-    
 
+  (inline)
+  (declare submit-task (Threads :rt :t :m => WorkerPool :a * :a
+                        &key (:timeout-strategy TimeoutStrategy)
+                        -> :m Unit))
+  (define (submit-task pool task &key (timeout-strategy NoTimeout))
+    "Submit a job to the worker pool. Any jobs submitted after a shutdown request will
+be ignored.
+
+Accepts an optional timeout.
+
+Concurrent:
+  - If the pool's scheduler is backed by a bounded data structure, then this can block
+    while the scheduler is full."
+    (match pool
+      ((WorkerPool% _ _ s)
+       (submit-with (Some task) timeout-strategy s))))
+
+  (declare request-shutdown (Threads :rt :t :m => WorkerPool :a -> :m Unit))
+  (define (request-shutdown pool)
+    "Request a shutdown. The threads in the pool will shutdown when all of the jobs already
+in the queue are completed.
+
+To immediately stop the threads, use `stop`.
+
+Concurrent:
+  - If the pool's scheduler is backed by a bounded data structure, then this can block
+    while the scheduler is full."
+    (match pool
+      ((WorkerPool% n-threads _ s)
+       (do-loop-times (_ n-threads)
+         (submit-with None NoTimeout s)))))
   )
-;;   (declare worker-op ((BaseIo :i) (Threads :rt :t :i) (Scheduler :s)
-;;                       => UFix * :s (Optional (:i Unit)) -> :i Unit))
-;;   (define (worker-op thread-index scheduler)
-;;     (do-matchM (take-item thread-index scheduler)
-;;       ((None)
-;;        (pure Unit))
-;;       ((Some task)
-;;        task
-;;        (worker-op thread-index scheduler))))
-
-;;   (declare fork-worker-op ((Threads :rt :t :i) (UnliftIo :i :i) (Exceptions :i)
-;;                            (Scheduler :s)
-;;                            => UFix * :s (Optional (:i Unit)) -> :i :t))
-;;   (define (fork-worker-op thread-index scheduler)
-;;     (fork-thread (worker-op thread-index scheduler)))
-
-;;   (declare new-worker-pool ((Threads :rt :t :m) (UnliftIo :i :i) (Threads :rt :t :i)
-;;                             (Exceptions :i)
-;;                             (Exceptions :m) (Concurrent :t Unit) (LiftIo :i :m)
-;;                             (Scheduler :s)
-;;                             => UFix * :s (Optional (:i Unit)) -> :m (WorkerPool :s :i :t)))
-;;   (define (new-worker-pool n-threads scheduler)
-;;     "Create a new worker pool. Automatically forks N-THREADS worker threads."
-;;     ;; CONCURRENT:
-;;     ;; - Concurrent concerns are managed by the thread group.
-;;     ;; - If the thread is stopped after the fork completes but before the return, then
-;;     ;;   structured concurrency keeps the forked threads from being orphaned.
-;;     (do
-;;      (do-when (zero? n-threads)
-;;        (raise (InvalidArgument "Worker pool must be initialized with non-zero threads.")))
-;;      (threads <- (lift-io (fork-group
-;;                            (map (fn (i) (fork-worker-op i scheduler))
-;;                                 (l:range 0 (1- n-threads))))))
-;;      (pure (WorkerPool n-threads threads scheduler))))
 
 ;;   (declare submit-job-with ((UnliftIo :r :i) (LiftTo :r :m) (Threads :rt :t :i)
 ;;                             (Exceptions :i) (Scheduler :s)
@@ -166,15 +151,6 @@ supplies conveninet default arguments."
 ;;     while the scheduler is full."
 ;;     (submit-job-with NoTimeout pool job))
 
-;;   (declare request-shutdown ((Threads :rt :t :m) (Exceptions :m) (Scheduler :s)
-;;                              => WorkerPool :s :i :t -> :m Unit))
-;;   (define (request-shutdown pool)
-;;     "Request a shutdown. The threads in the pool will shutdown when all of the jobs already
-;; in the queue are completed.
-
-;; To immediately stop the threads, use `stop`."
-;;     (do-loop-times (_ (.n-threads pool))
-;;       (submit None (.scheduler pool))))
 ;;   )
 
 ;; (coalton-toplevel
