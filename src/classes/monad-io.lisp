@@ -118,7 +118,7 @@ Example:
   (derive-lift-io :m (e:EnvT :env :m))
   (derive-lift-io :m (LoopT :m))
 
-  (define-instance ((BaseIo :r) (UnliftIo :m :r) => UnliftIo (e:EnvT :env :m) :r)
+  (define-instance (UnliftIo :m :r => UnliftIo (e:EnvT :env :m) :r)
     (inline)
     (define (with-run-in-io enva*ioa-->iob)
       (e:EnvT

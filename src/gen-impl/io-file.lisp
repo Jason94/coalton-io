@@ -262,13 +262,12 @@ in some cases. Try WITH-OPEN-FILE_ if you have issues."
     (lift-to
      (with-run-in-io
          (fn (run)
-           (lift-io
-            (bracket-lifecycle-masked
-             (raise-file-result (open (as f_:Pathname pth) :direction direction :if-exists if-exists))
-             (fn (file)
-               (raise-file-result (close file)))
-             (fn (file)
-               (run (op file)))))))))
+           (bracket-lifecycle-masked
+            (raise-file-result (open (as f_:Pathname pth) :direction direction :if-exists if-exists))
+            (fn (file)
+              (raise-file-result (close file)))
+            (fn (file)
+              (run (op file))))))))
 
   (declare with-temp-file ((f_:File :a) (Files :i) (Threads :rt :t :i)
                            (UnliftIo :r :i) (LiftTo :r :m) (Exceptions :i)
@@ -284,14 +283,13 @@ in some cases. Try WITH-TEMP-FILE_ if you have issues."
     (lift-to
      (with-run-in-io
          (fn (run)
-           (lift-io
-            (let ((filepath (f_::%make-temp-file-pathname extension)))
-              (bracket-lifecycle-masked
-               (raise-file-result (open filepath :direction f_:Bidirectional :if-exists f_:Overwrite))
-               (fn (_)
-                 (raise-file-result (delete-file filepath)))
-               (fn (file)
-                 (run (op file))))))))))
+           (let ((filepath (f_::%make-temp-file-pathname extension)))
+             (bracket-lifecycle-masked
+              (raise-file-result (open filepath :direction f_:Bidirectional :if-exists f_:Overwrite))
+              (fn (_)
+                (raise-file-result (delete-file filepath)))
+              (fn (file)
+                (run (op file)))))))))
 
   (declare with-temp-directory ((UnliftIo :r :i) (LiftTo :r :m) (Exceptions :i)
                                 (Files :i) (Threads :rt :t :i)
@@ -305,13 +303,12 @@ in some cases. Try WITH-TEMP-DIRECTORY_ if you have issues."
     (lift-to
      (with-run-in-io
          (fn (run)
-           (lift-io
-            (bracket-lifecycle-masked
-             (raise-file-result create-temp-directory)
-             (fn (pathname)
-               (remove-directory-recursive pathname))
-             (fn (pathname)
-               (run (op pathname)))))))))
+           (bracket-lifecycle-masked
+            (raise-file-result create-temp-directory)
+            (fn (pathname)
+              (remove-directory-recursive pathname))
+            (fn (pathname)
+              (run (op pathname))))))))
 
   )
 
