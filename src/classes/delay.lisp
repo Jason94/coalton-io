@@ -64,7 +64,7 @@ The ForkStrategy controls both:
 
 (coalton-toplevel
   (inline)
-  (declare fork-delay ((UnliftIo :r :i) (LiftTo :r :m) (Delays :rt :r) (DelayRuntime :rt :d)
+  (declare fork-delay ((UnliftIo :r :i) (LiftTo :r :m) (Delays :rt :r) (DelayRuntime :rt :d) (Runtime :rt :t)
                        => :r :a
                        &key
                        (:unhandled UnhandledExceptionStrategy)
