@@ -44,19 +44,18 @@
 
 (coalton-toplevel
     
-  (define-type (WorkerPool :a)
+  ;; NOTE: It's necessary to peg the worker pool to a particular :rt, because erasing it
+  ;; would allow submitting tasks across different runtimes.
+  (define-type (WorkerPool :rt :a)
     "A pool of worker threads that execute :a values submitted to the pool."
-    (declare WorkerPool% ((Scheduler :s) (Concurrent :c :z)
+    (declare WorkerPool% ((Scheduler :s) (Concurrent :c Unit)
                           => UFix                     ;; n-threads
                           *  ConcurrentGroup :c Unit  ;; threads
                           * :s (Optional :a)          ;; scheduler
-                          -> WorkerPool :a)))
+                          -> WorkerPool :rt :a)))
 
   (inline)
-  (declare worker-op (
-                      (BaseIo :i)
-                      (Threads :rt :t :i)
-                      (Scheduler :s)
+  (declare worker-op ((BaseIo :i) (Threads :rt :t :i) (Scheduler :s)
                       => forall (:b) UFix * :s (Optional :a) * (:a -> :i :b) -> :i Unit))
   (define (worker-op thread-index scheduler op-payload)
     (do-matchM (take-item thread-index scheduler)
@@ -71,7 +70,7 @@
                              (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
                              (Scheduler :s)
                              => forall (:x)
-                             UFix * :s (Optional :a) * (:a -> :i :x) -> :m (WorkerPool :a)))
+                             UFix * :s (Optional :a) * (:a -> :i :x) -> :m (WorkerPool :rt :a)))
   (define (new-worker-pool% n-threads scheduler op-payload)
     "Low-level worker pool constructor. Public verison in src/gen-impl/conc/worker-pool
 supplies conveninet default arguments."
@@ -89,7 +88,7 @@ supplies conveninet default arguments."
          (pure (WorkerPool% n-threads threads scheduler)))))
 
   (inline)
-  (declare submit-task (Threads :rt :t :m => WorkerPool :a * :a
+  (declare submit-task (Threads :rt :t :m => WorkerPool :rt :a * :a
                         &key (:timeout-strategy TimeoutStrategy)
                         -> :m Unit))
   (define (submit-task pool task &key (timeout-strategy NoTimeout))
@@ -117,7 +116,7 @@ Concurrent:
   ;; simultaneously with the shutdown request, it can slip some tasks into the pool that
   ;; shouldn't be accepted. If done after a shutdown request, the worst case is that it
   ;; can block if the sentinels fill up a bounded scheduler.
-  (declare request-shutdown (Threads :rt :t :m => WorkerPool :a -> :m Unit))
+  (declare request-shutdown (Threads :rt :t :m => WorkerPool :rt :a -> :m Unit))
   (define (request-shutdown pool)
     "Request a shutdown. The threads in the pool will shutdown when all of the jobs already
 in the queue are completed.
