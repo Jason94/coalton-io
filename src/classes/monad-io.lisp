@@ -55,10 +55,10 @@
      "Wrap a (potentially) side-effectful function in the monad."
      ((Void -> :a) -> :m :a)))
 
-  (define-class (Monad :m => LiftIo :i :m)
+  (define-class ((MonadIo :i) (MonadIo :m) => LiftIo :i :m (:m -> :i))
     (lift-io (:i :a -> :m :a)))
 
-  (define-class ((MonadIo :m) (LiftIo :m :m) => BaseIo :m)
+  (define-class (LiftIo :m :m => BaseIo :m)
     "A 'base' IO implementation, which can be run to execute some
 (potentially side-effectful) operation."
     (run!
@@ -75,7 +75,7 @@ intended to be used to run an IO inside of an already-running IO for optimizatio
 exceptions as an (Err e)."
      (:m :a -> Result Dynamic :a)))
 
-  (define-class ((MonadIo :m) (LiftIo :i :m) (BaseIo :i) => UnliftIo :m :i (:m -> :i))
+  (define-class ((LiftIo :i :m) (BaseIo :i) => UnliftIo :m :i (:m -> :i))
     (with-run-in-io (((:m :a -> :i :a) -> :i :b) -> :m :b)))
 
   ;;;
