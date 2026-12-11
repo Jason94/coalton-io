@@ -15,11 +15,10 @@
    )
   (:import-from #:coalton-library/experimental/do-control-core
    #:do-when)
-  (:import-from #:coalton-library/experimental/do-control-loops
-   #:do-loop-times)
   (:local-nicknames
    (:m #:coalton/math/integral)
    (:it #:coalton/iterator)
+   (:lp #:coalton/experimental/do-control-loops)
    (:l #:coalton-library/list))
   (:export
    ;; Library Public
@@ -36,11 +35,61 @@
 (named-readtables:in-readtable coalton:coalton)
 
 ;;;
-;;; WorkerPool Core
+;;; Chunking
+;;;
+
+(cl:defparameter +shutdown+ (cl:gensym "shutdown-worker-pool"))
+
+(cl:defstruct worker-chunk%
+  iterator)
+
+(coalton-toplevel
+
+  (repr :native cl:t)
+  (define-type (Task :a))
+
+  (inline)
+  (declare shutdown (Void -> Task :a))
+  (define (shutdown)
+    (lisp (-> Task :a) ()
+      +shutdown+))
+
+  (inline)
+  (declare shutdown? (Task :a -> Boolean))
+  (define (shutdown? task)
+    (lisp (-> Boolean) (task)
+      (cl:eq task +shutdown+)))
+
+  (inline)
+  (declare chunk? (Task :a -> Boolean))
+  (define (chunk? task)
+    (lisp (-> Boolean) (task)
+      (worker-chunk%-p task)))
+
+  (inline)
+  (declare to-chunk (Task :a -> Iterator :a))
+  (define (to-chunk task)
+    (lisp (-> Iterator :a) (task)
+      (worker-chunk%-iterator task))) 
+
+  (inline)
+  (declare to-val (Task :a -> :a))
+  (define (to-val task)
+    (lisp (-> :a) (task)
+      task))
+
+  (inline)
+  (declare wrap-task (:a -> Task :a))
+  (define (wrap-task val)
+    (lisp (-> Task :a) (val)
+      val))
+  )
+
+;;;
+;;; WorkerPool type
 ;;; 
 
 (coalton-toplevel
-    
   ;; NOTE: It's necessary to peg the worker pool to a particular :rt, because erasing it
   ;; would allow submitting tasks across different runtimes.
   (define-type (WorkerPool :rt :a)
@@ -48,26 +97,38 @@
     (declare WorkerPool% ((Scheduler :s) (Concurrent :c Unit)
                           => UFix                     ;; n-threads
                           *  ConcurrentGroup :c Unit  ;; threads
-                          * :s (Optional :a)          ;; scheduler
-                          -> WorkerPool :rt :a)))
+                          * :s (Task :a)              ;; scheduler
+                          -> WorkerPool :rt :a))))
+
+;;;
+;;; WorkerPool operations
+;;; 
+
+(coalton-toplevel
 
   (inline)
   (declare worker-op ((BaseIo :i) (Threads :rt :t :i) (Scheduler :s)
-                      => forall (:b) UFix * :s (Optional :a) * (:a -> :i :b) -> :i Unit))
+                      => forall (:b) UFix * :s (Task :a) * (:a -> :i :b) -> :i Unit))
   (define (worker-op thread-index scheduler op-payload)
-    (do-matchM (take-item thread-index scheduler)
-      ((None)
+    (do
+     (task <- (take-item thread-index scheduler))
+     (cond
+      ((shutdown? task)
        (pure Unit))
-      ((Some val)
-       (op-payload val)
-       (worker-op thread-index scheduler op-payload))))
+      ((chunk? task)
+       (lp:do-foreach (val (to-chunk task))
+         (op-payload val))
+       (worker-op thread-index scheduler op-payload))
+      (True
+       (op-payload (to-val task))
+       (worker-op thread-index scheduler op-payload)))))
 
   (inline)
   (declare new-worker-pool% ((Threads :rt :t :i) (Concurrent :t Unit)
                              (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
                              (Scheduler :s)
                              => forall (:x)
-                             UFix * :s (Optional :a) * (:a -> :i :x) -> :m (WorkerPool :rt :a)))
+                             UFix * :s (Task :a) * (:a -> :i :x) -> :m (WorkerPool :rt :a)))
   (define (new-worker-pool% n-threads scheduler op-payload)
     "Low-level worker pool constructor. Public verison in src/gen-impl/conc/worker-pool
 supplies conveninet default arguments."
@@ -99,7 +160,7 @@ Concurrent:
     while the scheduler is full."
     (match pool
       ((WorkerPool% _ _ s)
-       (submit-with (Some task) timeout-strategy s))))
+       (submit-with (wrap-task task) timeout-strategy s))))
 
   ;; TODO: Currently, submitting the sentinels does not actually guarantee a shutdown. In
   ;; practice, it does, because the current standard schedulers just wrap a single FIFO
@@ -125,8 +186,8 @@ Concurrent:
     while the scheduler is full."
     (match pool
       ((WorkerPool% n-threads _ s)
-       (do-loop-times (_ n-threads)
-         (submit-with None NoTimeout s)))))
+       (lp:do-loop-times (_ n-threads)
+         (submit-with (shutdown) NoTimeout s)))))
   )
 
 (coalton-toplevel
@@ -169,16 +230,13 @@ Concurrent:
            (do
             ,@body))))
 
-;; ;;;
-;; ;;; Chunking
-;; ;;;
-
 ;; (coalton-toplevel
 ;;   (derive Eq)
 ;;   (define-struct IndexChunk
 ;;     "A chunk of indexed work with a start and end (exclusive)."
 ;;     (start UFix)
 ;;     (end UFix))
+;;   )
 
 ;;   (define-instance (it:IntoIterator IndexChunk UFix)
 ;;     (inline)
