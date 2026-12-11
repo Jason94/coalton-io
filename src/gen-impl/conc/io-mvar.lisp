@@ -425,12 +425,11 @@ Concurrent:
     (lift-to
      (with-run-in-io
        (fn (run)
-         (lift-io
-          (do
-           (val <- (take-mvar mvar))
-           (result <- (run (op val)))
-           (put-mvar mvar val)
-           (pure result)))))))
+         (do
+          (val <- (take-mvar mvar))
+          (result <- (run (op val)))
+          (put-mvar mvar val)
+          (pure result))))))
   )
 
 (defmacro do-with-mvar ((sym mvar) cl:&body body)
