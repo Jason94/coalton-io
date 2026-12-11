@@ -132,59 +132,36 @@ Concurrent:
          (submit-with None NoTimeout s)))))
   )
 
-;;   (declare submit-job-with ((UnliftIo :r :i) (LiftTo :r :m) (Threads :rt :t :i)
-;;                             (Exceptions :i) (Scheduler :s)
-;;                             => TimeoutStrategy * WorkerPool :s :i :t * :r :a -> :m Unit))
-;;   (define (submit-job-with strategy pool job)
-;;     "Submit a job to the worker pool. Any jobs submitted after a shutdown request will
-;; be ignored.
-
-;; Concurrent:
-;;   - If the pool's scheduler is backed by a bounded data structure, then this can block
-;;     while the scheduler is full, possibly timing out based on STRATEGY."
-;;     (lift-to
-;;      (with-run-in-io
-;;        (fn (run)
-;;          (submit-with (Some (map (const Unit) (run job)))
-;;                       strategy
-;;                       (.scheduler pool))))))
-
-;;   (inline)
-;;   (declare submit-job ((UnliftIo :r :i) (LiftTo :r :m) (Threads :rt :t :i)
-;;                        (Exceptions :i) (Scheduler :s)
-;;                        => WorkerPool :s :i :t * :r :a -> :m Unit))
-;;   (define (submit-job pool job)
-;;     "Submit a job to the worker pool. Any jobs submitted after a shutdown request will
-;; be ignored.
-
-;; Concurrent:
-;;   - If the pool's scheduler is backed by a bounded data structure, then this can block
-;;     while the scheduler is full."
-;;     (submit-job-with NoTimeout pool job))
-
-;;   )
-
-;; (coalton-toplevel
-;;   (define-instance ((Concurrent (ConcurrentGroup :t Unit) (List Unit)) (Scheduler :s)
-;;                     => Concurrent (WorkerPool :s :i :t) Unit)
-;;     (inline)
-;;     (define (stop pool)
-;;       (stop (.threads pool)))
-;;     (inline)
-;;     (define (await pool)
-;;       (do
-;;        (await (.threads pool))
-;;        (pure Unit)))
-;;     (inline)
-;;     (define (mask pool)
-;;       (mask (.threads pool)))
-;;     (inline)
-;;     (define (unmask pool)
-;;       (unmask (.threads pool)))
-;;     (inline)
-;;     (define (unmask-finally pool f)
-;;       (unmask-finally (.threads pool) f)))
-;;   )
+(coalton-toplevel
+  (define-instance (Concurrent (WorkerPool :rt :a) Unit)
+    (inline)
+    (define (stop pool)
+      (match pool
+        ((WorkerPool% _ threads _)
+         (stop threads))))
+    (inline)
+    (define (await pool)
+      (match pool
+        ((WorkerPool% _ threads _)
+         (do
+          (await pool)
+          (pure Unit)))))
+    (inline)
+    (define (mask pool)
+      (match pool
+        ((WorkerPool% _ threads _)
+         (mask threads))))
+    (inline)
+    (define (unmask pool)
+      (match pool
+        ((WorkerPool% _ threads _)
+         (unmask threads))))
+    (inline)
+    (define (unmask-finally pool f)
+      (match pool
+        ((WorkerPool% _ threads _)
+         (unmask-finally threads f)))))
+  )
 
 ;; (defmacro do-submit-job (pool cl:&body body)
 ;;   `(submit-job ,pool
