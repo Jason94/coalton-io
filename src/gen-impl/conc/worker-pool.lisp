@@ -105,6 +105,18 @@ Concurrent:
       ((WorkerPool% _ _ s)
        (submit-with (Some task) timeout-strategy s))))
 
+  ;; TODO: Currently, submitting the sentinels does not actually guarantee a shutdown. In
+  ;; practice, it does, because the current standard schedulers just wrap a single FIFO
+  ;; queue. However, with custom schedulers, or someday with more complex standard
+  ;; schedulers, a more sophisticated mechanism for transferring shutdown state to workers
+  ;; will be needed. Simplest could be an atomic flag stored inside the pool that workers
+  ;; check before each iteration; that would just add an atomic read and branch
+  ;; instruction to each iteration.
+  ;;
+  ;; Additionally, currently tasks can get pushed after a shutdown is requested. If done
+  ;; simultaneously with the shutdown request, it can slip some tasks into the pool that
+  ;; shouldn't be accepted. If done after a shutdown request, the worst case is that it
+  ;; can block if the sentinels fill up a bounded scheduler.
   (declare request-shutdown (Threads :rt :t :m => WorkerPool :a -> :m Unit))
   (define (request-shutdown pool)
     "Request a shutdown. The threads in the pool will shutdown when all of the jobs already
