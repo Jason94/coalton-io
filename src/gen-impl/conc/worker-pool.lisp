@@ -40,7 +40,7 @@
 ;;; Chunking
 ;;;
 
-(cl:defparameter +shutdown+ (cl:gensym "shutdown-worker-pool"))
+(cl:defvar +shutdown+ (cl:gensym "shutdown-worker-pool"))
 
 (cl:defstruct worker-chunk%
   iterator)
@@ -125,12 +125,14 @@
       ((shutdown? task)
        (pure Unit))
       ((chunk? task)
-       (lp:do-foreach (val (from-chunk task))
-         (op-payload val))
-       (worker-op thread-index scheduler op-payload))
+       (do
+        (lp:do-foreach (val (from-chunk task))
+          (op-payload val))
+        (worker-op thread-index scheduler op-payload)))
       (True
-       (op-payload (to-val task))
-       (worker-op thread-index scheduler op-payload)))))
+       (do
+        (op-payload (to-val task))
+        (worker-op thread-index scheduler op-payload))))))
 
   (inline)
   (declare new-worker-pool% ((Threads :rt :t :i) (Concurrent :t Unit)
@@ -178,7 +180,8 @@ Concurrent:
                          -> :m Unit))
   (define (submit-chunk pool tasks &key (timeout-strategy NoTimeout))
     "Submit a chunk of tasks to the worker pool. Any jobs submitted after a shutdown
-request will be ignored.
+request will be ignored. If `tasks` is a bare `Iterator`, or any other instance of 
+`IntoIterator` that produces a shared, mutable iterator, then it will be consumed.
 
 Accepts an optional timeout.
 
@@ -187,7 +190,9 @@ Concurrent:
     while the scheduler is full."
     (match pool
       ((WorkerPool% _ _ s)
-       (submit-with (to-chunk tasks) timeout-strategy s))))
+       (do
+        (chunk <- (wrap-io (to-chunk tasks)))
+        (submit-with chunk timeout-strategy s)))))
 
   (declare submit-indexed-chunks ((Threads :rt :t :m) (Exceptions :m)
                                   => WorkerPool :rt UFix * UFix * UFix * UFix
@@ -216,13 +221,11 @@ Concurrent:
         (lp:do-loop-times (i n-normal-chunks)
           (let chunk-start = (+ start (* chunk-size i)))
           (let chunk-end = (+ chunk-start chunk-size))
-          (submit-chunk pool
-                        (it:range-increasing 1 chunk-start chunk-end)
-                        :timeout-strategy timeout-strategy))
+          (chunk <- (wrap-io (it:range-increasing 1 chunk-start chunk-end)))
+          (submit-chunk pool chunk :timeout-strategy timeout-strategy))
         (do-when (not (zero? rem-work))
-          (submit-chunk pool
-                        (it:range-increasing 1 (- end rem-work) end)
-                        :timeout-strategy timeout-strategy))))))
+          (chunk <- (wrap-io (it:range-increasing 1 (- end rem-work) end)))
+          (submit-chunk pool chunk :timeout-strategy timeout-strategy))))))
 
   ;; TODO: Currently, submitting the sentinels does not actually guarantee a shutdown. In
   ;; practice, it does, because the current standard schedulers just wrap a single FIFO
@@ -264,7 +267,7 @@ Concurrent:
       (match pool
         ((WorkerPool% _ threads _)
          (do
-          (await pool)
+          (await threads)
           (pure Unit)))))
     (inline)
     (define (mask pool)
