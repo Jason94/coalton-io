@@ -22,17 +22,14 @@
    (:it #:coalton/iterator)
    (:l #:coalton-library/list))
   (:export
+   ;; Library Public
    #:WorkerPool
-   #:new-worker-pool
+   #:submit-task
+   #:do-submit-task
    #:request-shutdown
-   #:submit-job
-   #:submit-job-with
-   #:do-submit-job
-   #:do-submit-job-with
 
-   #:IndexChunk
-   #:submit-indexed-chunks
-   #:do-submit-indexed-chunks
+   ;; Library Private
+   #:new-worker-pool%
    ))
 (in-package :io/gen-impl/conc/worker-pool)
 
@@ -163,15 +160,14 @@ Concurrent:
          (unmask-finally threads f)))))
   )
 
-;; (defmacro do-submit-job (pool cl:&body body)
-;;   `(submit-job ,pool
-;;     (do
-;;      ,@body)))
-
-;; (defmacro do-submit-job-with (strategy pool cl:&body body)
-;;   `(submit-job-with ,strategy ,pool
-;;     (do
-;;      ,@body)))
+(defmacro do-submit-task ((pool cl:&key timeout-strategy) cl:&body body)
+  (cl:if timeout-strategy
+         `(submit-task ,pool :timeout-strategy ,timeout-strategy
+           (do
+            ,@body))
+         `(submit-task ,pool
+           (do
+            ,@body))))
 
 ;; ;;;
 ;; ;;; Chunking
