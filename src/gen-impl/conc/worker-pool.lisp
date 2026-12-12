@@ -29,6 +29,8 @@
    #:submit-indexed-chunks
    #:request-shutdown
 
+   #:RunnerPool
+
    ;; Library Private
    #:new-worker-pool%
    ))
@@ -284,4 +286,27 @@ Concurrent:
       (match pool
         ((WorkerPool% _ threads _)
          (unmask-finally threads f)))))
+  )
+
+;;;
+;;; RunnerPool
+;;;
+
+(coalton-toplevel
+
+  (repr :transparent)
+  (define-type (RunnerPool :rt :i)
+    "A pool of worker threads that execute `:i`-type IO operations submitted to the pool."
+    (RunnerPool% (WorkerPool :rt (:i Unit))))
+
+  (inline)
+  (declare new-runner-pool% ((Scheduler :s) (LiftIo :i :m) (Exceptions :m) (UnliftIo :i :i)
+                             (Threads :rt :t :i) (Concurrent :t Unit)
+                             => UFix * :s (Task (:i Unit)) -> :m (RunnerPool :rt :i)))
+  (define (new-runner-pool% n-threads scheduler)
+    "Low-level runner pool constructor. Public verison in src/gen-impl/conc/worker-pool
+supplies conveninet default arguments."
+    (map RunnerPool%
+         (new-worker-pool% n-threads scheduler id)))
+
   )
