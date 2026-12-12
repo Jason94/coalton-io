@@ -18,9 +18,14 @@
 
 (coalton-toplevel
 
- ;; TODO: The definition here is simple, but the WorkerPool has to use
- ;; (Scheduler (Optional (:i Unit))). Specialize the functions on the class more so that
- ;; the type signature elsewhere is more simplified.
+  ;; NOTE: Currently, the unbounded scheduler uses the unbounded MPMC queue internally.
+  ;; Thus, the task representation inherits the limitation on the unbounded MPMC queue
+  ;; that it will break if runtime thread objects themselves are submitted. Because the
+  ;; unbounded scehduler is going to be replaced soon(ish) with a proper work-stealing
+  ;; scheduler, this is acceptable for now.
+  ;;
+  ;; Long term, if any of the standard schedulers wind up with that limitation, it should
+  ;; be properly documented in the documentation for any so affected schedulers.
  (define-class (Scheduler :s)
    "A Scheduler distributes work from producer threads to worker threads. Generally, the
 Scheduler is allowed to completely control the worker threads: it can sleep, block, spin,

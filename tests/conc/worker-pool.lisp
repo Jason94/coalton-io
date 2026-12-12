@@ -20,6 +20,10 @@
 (fiasco:define-test-package #:coalton-io/tests/conc/worker-pool-fiasco)
 (coalton-fiasco-init #:coalton-io/tests/conc/worker-pool-fiasco)
 
+;;;
+;;; Core Worker Pool tests
+;;; 
+
 (define-test test-submit-one-job-and-shutdown ()
   (let result =
     (run-io!
@@ -33,6 +37,10 @@
       (await pool)
       (try-take-mvar result))))
   (is (== (Some True) result)))
+
+;;;
+;;; Chunking tests
+;;; 
 
 (define-test test-submit-indexed-chunks-even ()
   (let result =
