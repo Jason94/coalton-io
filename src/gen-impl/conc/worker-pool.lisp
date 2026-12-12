@@ -285,3 +285,25 @@ Concurrent:
         ((WorkerPool% _ threads _)
          (unmask-finally threads f)))))
   )
+
+;;;
+;;; RunnerPool
+;;;
+
+(coalton-toplevel
+
+  (repr :transparent)
+  (define-type (RunnerPool :rt :i)
+    (RunnerPool% (WorkerPool :rt (:i Unit))))
+
+  (inline)
+  (declare new-runner-pool% ((Scheduler :s) (LiftIo :i :m)
+                             => forall (:x)
+                             UFix * :s (Task (:i Unit)) -> :m (RunnerPool :rt :m)))
+  (define (new-runner-pool% n-threads scheduler)
+    "Low-level runner pool constructor. Public verison in src/gen-impl/conc/worker-pool
+supplies conveninet default arguments."
+    (map RunnerPool%
+         (new-worker-pool% n-threads scheduler id)))
+
+  )
