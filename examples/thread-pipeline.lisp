@@ -96,11 +96,11 @@ number of lines, where each line is a random integer between `0` and `data-max`.
        (write-line "Done writing data file..."))))
 
   ;; Pipeline Step 1: Read lines from the data file and send them as raw strings to Step 2.
-  (declare reader-thread ((String -> IO Unit) -> IO Unit))
-  (define (reader-thread submit-line)
+  (declare reader-thread (WorkerPool String IoRuntime -> IO Unit))
+  (define (reader-thread pool)
     (f:do-with-open-file_ (data-filename fs)
       (do-while-val-io (line (f:read-line fs))
-        (submit-line line))))
+        (submit-task pool line))))
 
   ;; Pipeline Step 2: Parse raw strings from Step 1 and send them to Step 3.
   (declare parser-job (UnboundedMpmcQueue (Optional Integer) * String -> IO Unit))
@@ -115,10 +115,10 @@ number of lines, where each line is a random integer between `0` and `data-max`.
   (declare summer-thread (UnboundedMpmcQueue (Optional Integer) -> IO Integer))
   (define (summer-thread ints-queue)
     (do
-     (sum <- (m:new-var 0))
+     (ints-sum <- (m:new-var 0))
      (do-while-val-io (x (dequeue ints-queue))
-       (m:modify sum (fn (val) (+ x val))))
-     (m:read sum)))
+       (m:modify ints-sum (fn (val) (+ x val))))
+     (m:read ints-sum)))
 
   (declare sum-file (IO Integer))
   (define sum-file
@@ -128,36 +128,27 @@ number of lines, where each line is a random integer between `0` and `data-max`.
 
      ;;;; Setup the worker pool, but don't submit jobs yet
 
-     ;; Because one line in a file will get sent as one job into the pool, we
-     ;; create a scheduler with a larger capacity.
-     (scheduler <- (new-bounded-scheduler (* 100 n-workers)))
-     (pool <- (new-worker-pool_ n-workers scheduler))
-     
      ;; Worker threads in the pool will pass the parsed lines to the summer thread
      ;; via this queue. We use an unbounded queue for this, instead of the
      ;; buffered queue used for the worker pool, to prevent the worker threads from
      ;; blocking on submitting to the summer thread.
      (ints-queue <- new-unbounded-mpmc-queue)
 
-     ;; The main thread won't submit work to the pool directly. The reader thread
-     ;; will submit work to the pool, but we don't want it to have all of the implementation
-     ;; details of the downstream pipeline. This closure takes a line from the data file
-     ;; and submits a job to the pool to process it. All that the reader thread needs to
-     ;; do is call this closure.
-     (let submit-line-job =
-       (fn (line)
-         (do-submit-job pool
-           (parser-job ints-queue line))))
+     ;; Because one line in a file will get sent as one job into the pool, we
+     ;; create a scheduler with a larger capacity.
+     (pool <- (new-worker-pool ƒs.(parser-job ints-queue s)
+                               :n-threads n-workers
+                               :scheduler-mode (Bounded (* 100 n-workers))))
 
      ;;;; Start the threads
      
      (write-line "Forking threads...")
-     (reader-thread <- (fork-thread_ (reader-thread submit-line-job)))
+     (reader-t <- (fork-thread_ (reader-thread pool)))
      (sum-fut <- (fork-delay_ (summer-thread ints-queue)))
 
      ;;;; Wait for finish, then cleanup
      (write-line "Waiting for reading to finish...")
-     (await reader-thread)
+     (await reader-t)
       
      (write-line "Reading finished. Waiting for parsing to finish...")
      (request-shutdown pool)
@@ -165,10 +156,10 @@ number of lines, where each line is a random integer between `0` and `data-max`.
 
      (write-line "Parsing finished. Letting sum thread know parsing is done and waiting...")
      (enqueue None ints-queue)
-     (sum <- (await sum-fut))
+     (sum-result <- (await sum-fut))
     
-     (write-line (<> "Calculated sum: " (into sum)))
-     (pure sum)))
+     (write-line (<> "Calculated sum: " (into sum-result)))
+     (pure sum-result)))
   )
 
 (cl:defun run-example ()

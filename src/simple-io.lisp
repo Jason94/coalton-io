@@ -2,7 +2,9 @@
 (defpackage :io/simple-io
   (:use
    #:io/classes/monad-io
-   #:io/io-impl/simple-io)
+   #:io/io-impl/simple-io
+   #:io/io-impl/runtime
+   )
   (:export
    ;; Re-exports from io/io-impl/simple-io
    #:IO
@@ -18,6 +20,9 @@
    #:try-dynamic-io
 
    #:with-run-in-io_
+
+   ;; Re-exports from io/io-impl/runtime
+   #:IoRuntime
    ))
 
 (in-package :io/simple-io)
