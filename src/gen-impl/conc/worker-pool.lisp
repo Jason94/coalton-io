@@ -24,6 +24,10 @@
    (:l #:coalton-library/list))
   (:export
    ;; Library Public
+   #:SchedulerMode
+   #:Unbounded
+   #:Bounded
+
    #:Task
    #:WorkerPool
    #:new-worker-pool-with
@@ -401,7 +405,7 @@ Concurrent:
     Unbounded
     (Bounded UFix))
 
-  (declare new-worker-pool ((Threads :rt :t :i) (Threads :rt :t :m) (Concurrent :t Unit)
+  (declare new-worker-pool ((Threads :rt :t :i) (Concurrent :t Unit) (Exceptions :i)
                             (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
                             => forall (:x)
                             (:a -> :i :x) &key (:n-threads UFix) (:scheduler-mode SchedulerMode)
@@ -413,13 +417,13 @@ algorithm used.
 Defaults to 4 worker threads and an Unbounded scheduler."
     (do-match scheduler-mode
       ((Unbounded)
-       (s <- new-unbounded-scheduler)
+       (s <- (lift-io new-unbounded-scheduler))
        (new-worker-pool-with n-threads s op-payload))
       ((Bounded capacity)
-       (s <- (new-bounded-scheduler capacity))
+       (s <- (lift-io (new-bounded-scheduler capacity)))
        (new-worker-pool-with n-threads s op-payload))))
     
-  (declare new-runner-pool ((Threads :rt :t :i) (Threads :rt :t :m) (Concurrent :t Unit)
+  (declare new-runner-pool ((Threads :rt :t :i) (Concurrent :t Unit) (Exceptions :i)
                             (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
                             => &key (:n-threads UFix) (:scheduler-mode SchedulerMode)
                             -> :m (RunnerPool :i :rt)))
@@ -430,10 +434,10 @@ algorithm used.
 Defaults to 4 worker threads and an Unbounded scheduler."
     (do-match scheduler-mode
       ((Unbounded)
-       (s <- new-unbounded-scheduler)
+       (s <- (lift-io new-unbounded-scheduler))
        (new-runner-pool-with n-threads s))
       ((Bounded capacity)
-       (s <- (new-bounded-scheduler capacity))
+       (s <- (lift-io (new-bounded-scheduler capacity)))
        (new-runner-pool-with n-threads s))))
   )
 
