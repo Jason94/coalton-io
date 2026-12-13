@@ -77,11 +77,6 @@ exceptions as an (Err e)."
 
   (define-class ((LiftIo :i :m) (BaseIo :i) => UnliftIo :m :i (:m -> :i))
     (with-run-in-io (((:m :a -> :i :a) -> :i :b) -> :m :b)))
-
-  ;;;
-  ;;; Define Core Instances
-  ;;;
-
   )
 
 ;;;

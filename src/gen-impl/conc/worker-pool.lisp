@@ -12,6 +12,8 @@
    #:io/classes/thread
    #:io/classes/conc/scheduler
    #:io/gen-impl/conc/group
+   #:io/gen-impl/conc/bounded-scheduler
+   #:io/gen-impl/conc/unbounded-scheduler
    )
   (:import-from #:coalton-library/experimental/do-control-core
    #:do-when)
@@ -24,15 +26,19 @@
    ;; Library Public
    #:Task
    #:WorkerPool
+   #:new-worker-pool-with
+   #:new-worker-pool
+   #:do-new-worker-pool
    #:submit-task
    #:submit-chunk
    #:submit-indexed-chunks
    #:request-shutdown
 
    #:RunnerPool
-
-   ;; Library Private
-   #:new-worker-pool%
+   #:new-runner-pool-with
+   #:new-runner-pool
+   #:submit-job
+   #:do-submit-job
    ))
 (in-package :io/gen-impl/conc/worker-pool)
 
@@ -96,6 +102,19 @@
       val))
   )
 
+(coalton-toplevel
+  (define-class (Pool :p)
+    (request-shutdown
+     "Request a shutdown. The threads in the pool will shutdown when all of the jobs already
+in the queue are completed.
+
+To immediately stop the threads, use `stop`.
+
+Concurrent:
+  - If the pool's scheduler is backed by a bounded data structure, then this can block
+    while the scheduler is full."
+     (Threads :rt :t :m => :p :rt -> :m Unit))))
+
 ;;;
 ;;; WorkerPool type
 ;;; 
@@ -103,13 +122,13 @@
 (coalton-toplevel
   ;; NOTE: It's necessary to peg the worker pool to a particular :rt, because erasing it
   ;; would allow submitting tasks across different runtimes.
-  (define-type (WorkerPool :rt :a)
+  (define-type (WorkerPool :a :rt)
     "A pool of worker threads that execute :a values submitted to the pool."
     (declare WorkerPool% ((Scheduler :s) (Concurrent :c Unit)
                           => UFix                     ;; n-threads
                           *  ConcurrentGroup :c Unit  ;; threads
                           * :s (Task :a)              ;; scheduler
-                          -> WorkerPool :rt :a))))
+                          -> WorkerPool :a :rt))))
 
 ;;;
 ;;; WorkerPool operations
@@ -136,15 +155,13 @@
         (op-payload (to-val task))
         (worker-op thread-index scheduler op-payload))))))
 
-  (inline)
-  (declare new-worker-pool% ((Threads :rt :t :i) (Concurrent :t Unit)
-                             (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
-                             (Scheduler :s)
-                             => forall (:x)
-                             UFix * :s (Task :a) * (:a -> :i :x) -> :m (WorkerPool :rt :a)))
-  (define (new-worker-pool% n-threads scheduler op-payload)
-    "Low-level worker pool constructor. Public verison in src/gen-impl/conc/worker-pool
-supplies conveninet default arguments."
+  (declare new-worker-pool-with ((Threads :rt :t :i) (Concurrent :t Unit)
+                                 (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
+                                 (Scheduler :s)
+                                 => forall (:x)
+                                 UFix * :s (Task :a) * (:a -> :i :x) -> :m (WorkerPool :a :rt)))
+  (define (new-worker-pool-with n-threads scheduler op-payload)
+    "Create a new `WorkerPool` backed by `scheduler`."
     ;; CONCURRENT:
     ;; - Concurrent concerns are managed by the thread group.
     ;; - If the thread is stopped after the fork completes but before the return, then
@@ -159,7 +176,7 @@ supplies conveninet default arguments."
          (pure (WorkerPool% n-threads threads scheduler)))))
 
   (inline)
-  (declare submit-task (Threads :rt :t :m => WorkerPool :rt :a * :a
+  (declare submit-task (Threads :rt :t :m => WorkerPool :a :rt * :a
                         &key (:timeout-strategy TimeoutStrategy)
                         -> :m Unit))
   (define (submit-task pool task &key (timeout-strategy NoTimeout))
@@ -177,7 +194,7 @@ Concurrent:
 
   (inline)
   (declare submit-chunk ((Threads :rt :t :m) (it:IntoIterator :v :a)
-                         => WorkerPool :rt :a * :v
+                         => WorkerPool :a :rt * :v
                          &key (:timeout-strategy TimeoutStrategy)
                          -> :m Unit))
   (define (submit-chunk pool tasks &key (timeout-strategy NoTimeout))
@@ -197,7 +214,7 @@ Concurrent:
         (submit-with chunk timeout-strategy s)))))
 
   (declare submit-indexed-chunks ((Threads :rt :t :m) (Exceptions :m)
-                                  => WorkerPool :rt UFix * UFix * UFix * UFix
+                                  => WorkerPool UFix :rt * UFix * UFix * UFix
                                   &key (:timeout-strategy TimeoutStrategy)
                                   -> :m Unit))
   (define (submit-indexed-chunks pool start end chunk-size &key (timeout-strategy NoTimeout))
@@ -241,24 +258,16 @@ Concurrent:
   ;; simultaneously with the shutdown request, it can slip some tasks into the pool that
   ;; shouldn't be accepted. If done after a shutdown request, the worst case is that it
   ;; can block if the sentinels fill up a bounded scheduler.
-  (declare request-shutdown (Threads :rt :t :m => WorkerPool :rt :a -> :m Unit))
-  (define (request-shutdown pool)
-    "Request a shutdown. The threads in the pool will shutdown when all of the jobs already
-in the queue are completed.
-
-To immediately stop the threads, use `stop`.
-
-Concurrent:
-  - If the pool's scheduler is backed by a bounded data structure, then this can block
-    while the scheduler is full."
-    (match pool
-      ((WorkerPool% n-threads _ s)
-       (lp:do-loop-times (_ n-threads)
-         (submit-with (shutdown) NoTimeout s)))))
+  (define-instance (Pool (WorkerPool :a))
+    (define (request-shutdown pool)
+      (match pool
+        ((WorkerPool% n-threads _ s)
+         (lp:do-loop-times (_ n-threads)
+           (submit-with (shutdown) NoTimeout s))))))
   )
 
 (coalton-toplevel
-  (define-instance (Concurrent (WorkerPool :rt :a) Unit)
+  (define-instance (Concurrent (WorkerPool :a :rt) Unit)
     (inline)
     (define (stop pool)
       (match pool
@@ -295,18 +304,130 @@ Concurrent:
 (coalton-toplevel
 
   (repr :transparent)
-  (define-type (RunnerPool :rt :i)
+  (define-type (RunnerPool :i :rt)
     "A pool of worker threads that execute `:i`-type IO operations submitted to the pool."
-    (RunnerPool% (WorkerPool :rt (:i Unit))))
+    (RunnerPool% (WorkerPool (:i Unit) :rt)))
+
+  (declare new-runner-pool-with ((Scheduler :s) (LiftIo :i :m) (Exceptions :m) (UnliftIo :i :i)
+                                 (Threads :rt :t :i) (Concurrent :t Unit)
+                                 => UFix * :s (Task (:i Unit)) -> :m (RunnerPool :i :rt)))
+  (define (new-runner-pool-with n-threads scheduler)
+    "Create a new `RunnerPool` backed by `scheduler`."
+    (map RunnerPool%
+         (new-worker-pool-with n-threads scheduler id)))
 
   (inline)
-  (declare new-runner-pool% ((Scheduler :s) (LiftIo :i :m) (Exceptions :m) (UnliftIo :i :i)
-                             (Threads :rt :t :i) (Concurrent :t Unit)
-                             => UFix * :s (Task (:i Unit)) -> :m (RunnerPool :rt :i)))
-  (define (new-runner-pool% n-threads scheduler)
-    "Low-level runner pool constructor. Public verison in src/gen-impl/conc/worker-pool
-supplies conveninet default arguments."
-    (map RunnerPool%
-         (new-worker-pool% n-threads scheduler id)))
+  (declare submit-job ((LiftIo :i :m) (UnliftIo :r :i) (LiftTo :r :m)
+                       (Threads :rt :t :i)
+                       => RunnerPool :i :rt * :r Unit -> :m Unit))
+  (define (submit-job pool op)
+    "Submit an operation to the runner pool. Any jobs submitted after a shutdown request
+will be ignored.
 
+Accepts an optional timeout.
+
+Concurrent:
+  - If the pool's scheduler is backed by a bounded data structure, then this can block
+    while the scheduler is full."
+    (let (RunnerPool% pool) = pool)
+    (lift-to
+     (with-run-in-io
+         (fn (run)
+           (submit-task pool
+                        (run op))))))
   )
+
+(coalton-toplevel
+  (define-instance (Concurrent (RunnerPool :i :rt) Unit)
+    (inline)
+    (define (stop (RunnerPool% pool))
+      (stop pool))
+
+    (inline)
+    (define (await (RunnerPool% pool))
+      (await pool))
+
+    (inline)
+    (define (mask (RunnerPool% pool))
+      (mask pool))
+
+    (inline)
+    (define (unmask (RunnerPool% pool))
+      (unmask pool))
+
+    (inline)
+    (define (unmask-finally (RunnerPool% pool) f)
+      (unmask-finally pool f)))
+  
+  (define-instance (Pool (RunnerPool :i))
+    (define (request-shutdown (RunnerPool% pool))
+      (request-shutdown pool)))
+  )
+
+(defmacro do-submit-job ((pool cl:&key timeout-strategy) cl:&body body)
+  "Submit an IO wrapped in `do` notation to the `pool`."
+  (cl:if timeout-strategy
+         `(submit-job ,pool
+                      (do
+                       ,@body
+                       (pure Unit))
+                      :timeout-strategy ,timeout-strategy)
+         `(submit-job ,pool
+                      (do
+                       ,@body
+                       (pure Unit)))))
+
+;;;
+;;; "Smart" Constructors
+;;;
+
+(coalton-toplevel
+  (define-type SchedulerMode
+    Unbounded
+    (Bounded UFix))
+
+  (declare new-worker-pool ((Threads :rt :t :i) (Threads :rt :t :m) (Concurrent :t Unit)
+                            (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
+                            => forall (:x)
+                            (:a -> :i :x) &key (:n-threads UFix) (:scheduler-mode SchedulerMode)
+                            -> :m (WorkerPool :a :rt)))
+  (define (new-worker-pool op-payload &key (n-threads 4) (scheduler-mode Unbounded))
+    "Create a new `WorkerPool`. Can specify number of threads and the type of scheduler
+algorithm used.
+
+Defaults to 4 worker threads and an Unbounded scheduler."
+    (do-match scheduler-mode
+      ((Unbounded)
+       (s <- new-unbounded-scheduler)
+       (new-worker-pool-with n-threads s op-payload))
+      ((Bounded capacity)
+       (s <- (new-bounded-scheduler capacity))
+       (new-worker-pool-with n-threads s op-payload))))
+    
+  (declare new-runner-pool ((Threads :rt :t :i) (Threads :rt :t :m) (Concurrent :t Unit)
+                            (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
+                            => &key (:n-threads UFix) (:scheduler-mode SchedulerMode)
+                            -> :m (RunnerPool :i :rt)))
+  (define (new-runner-pool &key (n-threads 4) (scheduler-mode Unbounded))
+    "Create a new `RunnerPool`. Can specify number of threads and the type of scheduler
+algorithm used.
+
+Defaults to 4 worker threads and an Unbounded scheduler."
+    (do-match scheduler-mode
+      ((Unbounded)
+       (s <- new-unbounded-scheduler)
+       (new-runner-pool-with n-threads s))
+      ((Bounded capacity)
+       (s <- (new-bounded-scheduler capacity))
+       (new-runner-pool-with n-threads s))))
+  )
+
+(defmacro do-new-worker-pool ((task-sym cl:&key n-threads scheduler-mode) cl:&body body)
+  `(new-worker-pool
+    (fn (,task-sym)
+      (do
+       ,@body))
+    ,@(cl:when n-threads
+        (cl:list :n-threads n-threads))
+    ,@(cl:when scheduler-mode
+        (cl:list :scheduler-mode scheduler-mode))))

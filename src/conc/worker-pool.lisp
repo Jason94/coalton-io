@@ -6,26 +6,25 @@
    #:io/io-impl/conc/worker-pool)
   (:export
    ;; Re-exports from io/gen-impl/conc/worker-pool
+   #:Task
    #:WorkerPool
+   #:new-worker-pool-with
    #:new-worker-pool
-   #:submit-job
-   #:submit-job-with
-   #:request-shutdown
-   #:do-submit-job
-   #:do-submit-job-with
-
-   #:IndexChunk
+   #:do-new-worker-pool
+   #:submit-task
+   #:submit-chunk
    #:submit-indexed-chunks
-   #:do-submit-indexed-chunks
+   #:request-shutdown
+
+   #:RunnerPool
+   #:new-runner-pool-with
+   #:new-runner-pool
+   #:submit-job
+   #:do-submit-job
 
    ;; Re-exports from io/io-impl/conc/worker-pool
-   #:new-worker-pool_
    #:submit-job_
-   #:submit-job-with_
    #:do-submit-job_
-   #:do-submit-job-with_
-   #:submit-indexed-chunks_
-   #:do-submit-indexed-chunks_
    ))
 
 (in-package :io/conc/worker-pool)
