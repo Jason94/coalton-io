@@ -104,11 +104,11 @@ must catch and wrap all unhandled errors inside a wrap-io call.
 
 Methods:
 - <code>RAISE :: (<a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> :E) (<a href="#coalton-classes-exception-class">Exception</a> :E) &rArr; :E &rarr; :M :A</code><br/>Raise an exception.
-- <code>RAISE-DYNAMIC :: <a href="#io-utils-dynamic-type">Dynamic</a> &rarr; :M :A</code><br/>Raise an exception wrapped in a Dynamic. Mainly useful to hand-off eexceptions&#xA;between IO instances.
-- <code>RERAISE :: :M :A * (Void &rarr; :M :B) &rarr; :M :A</code><br/>Run an operation, run `on-exception` if the first operation raised, then re-raise&#xA;the exception. If `on-exception` raises, that exception will be emitted instead of the&#xA;original exception.
-- <code>HANDLE-EXC :: <a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> :E &rArr; :M :A * (:E &rarr; :M :A) &rarr; :M :A</code><br/>Run an operation, immediately handling if it raised an exception that matches :e.
-- <code>HANDLE-ALL :: :M :A * (Void &rarr; :M :A) &rarr; :M :A</code><br/>Run an operation, immediately handling any exceptions raised.
-- <code>TRY-DYNAMIC :: :M :A &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#io-utils-dynamic-type">Dynamic</a> :A)</code><br/>Bring any unhandled exceptions into a Result wrapped in Dynamic.
+- <code>RAISE-DYNAMIC :: <a href="#io-utils-dynamic-type">Dynamic</a> &rarr; :M :A1</code><br/>Raise an exception wrapped in a Dynamic. Mainly useful to hand-off eexceptions&#xA;between IO instances.
+- <code>RERAISE :: :M :A2 * (Void &rarr; :M :B) &rarr; :M :A2</code><br/>Run an operation, run `on-exception` if the first operation raised, then re-raise&#xA;the exception. If `on-exception` raises, that exception will be emitted instead of the&#xA;original exception.
+- <code>HANDLE-EXC :: <a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> :E1 &rArr; :M :A3 * (:E1 &rarr; :M :A3) &rarr; :M :A3</code><br/>Run an operation, immediately handling if it raised an exception that matches :e.
+- <code>HANDLE-ALL :: :M :A4 * (Void &rarr; :M :A4) &rarr; :M :A4</code><br/>Run an operation, immediately handling any exceptions raised.
+- <code>TRY-DYNAMIC :: :M :A5 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#io-utils-dynamic-type">Dynamic</a> :A5)</code><br/>Bring any unhandled exceptions into a Result wrapped in Dynamic.
 <details>
 <summary>Instances</summary>
 
@@ -261,7 +261,7 @@ them as exceptions.
 ### Classes
 
 #### <a href="#io-classes-monad-io-baseio-class"><code>BaseIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L61-L76">src</a></sub></sup><a name="io-classes-monad-io-baseio-class"></a>
-<code>(<a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :M :M) &rArr; <a href="#io-classes-monad-io-baseio-class">BaseIo</a> :M</code>
+<code><a href="#io-classes-monad-io-liftio-class">LiftIo</a> :M :M &rArr; <a href="#io-classes-monad-io-baseio-class">BaseIo</a> :M</code>
 
 
 A 'base' IO implementation, which can be run to execute some
@@ -269,8 +269,8 @@ A 'base' IO implementation, which can be run to execute some
 
 Methods:
 - <code>RUN! :: :M :A &rarr; :A</code><br/>Run a (potentially) side-effectful operation. Throws any unhandled exceptions.
-- <code>RUN-UNSAFE! :: :M :A &rarr; :A</code><br/>Run a (potentially) side-effectful operation. Throws any unhandled exceptions.&#xA;&#xA;WARNING: Not meant to be used top-level! Use `run!` to run an operation. `run-unsafe!` is&#xA;intended to be used to run an IO inside of an already-running IO for optimizations.
-- <code>RUN-HANDLED! :: :M :A &rarr; <a href="#coalton-classes-result-type">Result</a> <a href="#io-utils-dynamic-type">Dynamic</a> :A</code><br/>Run a (potentially) side-effectful operation. Returns any unhandled&#xA;exceptions as an (Err e).
+- <code>RUN-UNSAFE! :: :M :A1 &rarr; :A1</code><br/>Run a (potentially) side-effectful operation. Throws any unhandled exceptions.&#xA;&#xA;WARNING: Not meant to be used top-level! Use `run!` to run an operation. `run-unsafe!` is&#xA;intended to be used to run an IO inside of an already-running IO for optimizations.
+- <code>RUN-HANDLED! :: :M :A2 &rarr; <a href="#coalton-classes-result-type">Result</a> <a href="#io-utils-dynamic-type">Dynamic</a> :A2</code><br/>Run a (potentially) side-effectful operation. Returns any unhandled&#xA;exceptions as an (Err e).
 <details>
 <summary>Instances</summary>
 
@@ -283,7 +283,7 @@ Methods:
 ***
 
 #### <a href="#io-classes-monad-io-liftio-class"><code>LiftIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L58-L59">src</a></sub></sup><a name="io-classes-monad-io-liftio-class"></a>
-<code><a href="#coalton-classes-monad-class">Monad</a> :M &rArr; <a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M</code>
+<code>(<a href="#io-classes-monad-io-monadio-class">MonadIo</a> :I) (<a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M) &rArr; <a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M</code>
 
 Methods:
 - <code>LIFT-IO :: :I :A &rarr; :M :A</code>
@@ -321,7 +321,7 @@ Methods:
 ***
 
 #### <a href="#io-classes-monad-io-unliftio-class"><code>UnliftIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L78-L79">src</a></sub></sup><a name="io-classes-monad-io-unliftio-class"></a>
-<code>(<a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-baseio-class">BaseIo</a> :I) &rArr; <a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :M :I</code>
+<code>(<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-baseio-class">BaseIo</a> :I) &rArr; <a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :M :I</code>
 
 Methods:
 - <code>WITH-RUN-IN-IO :: ((:M :A &rarr; :I :A) &rarr; :I :B) &rarr; :M :B</code>
@@ -329,7 +329,7 @@ Methods:
 <summary>Instances</summary>
 
 - <code><a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
-- <code>(<a href="#io-classes-monad-io-baseio-class">BaseIo</a> :R) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :M :R) &rArr; <a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> (<a href="#coalton-monad-environment-envt-type">EnvT</a> :ENV :M) :R</code>
+- <code><a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :M :R &rArr; <a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> (<a href="#coalton-monad-environment-envt-type">EnvT</a> :ENV :M) :R</code>
 
 </details>
 
@@ -411,10 +411,11 @@ Example:
 - <code><a href="#io-classes-monad-io-monadio-class">MonadIo</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
 - <code><a href="#io-classes-mut-mutablevar-class">MutableVar</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
 - <code><a href="#io-classes-random-random-class">Random</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-io-impl-simple-io-io-type">IO</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-io-impl-simple-io-io-type">IO</a> :0)</code>
 - <code><a href="#io-classes-network-sockets-class">Sockets</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
 - <code><a href="#io-classes-term-terminal-class">Terminal</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
 - <code><a href="#io-classes-thread-threads-class">Threads</a> <a href="#io-io-impl-runtime-ioruntime-type">IoRuntime</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
+- <code><a href="#io-classes-unique-uniquegen-class">UniqueGen</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
 - <code><a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
 
 </details>
@@ -716,7 +717,7 @@ Concurrent:
 <summary>Instances</summary>
 
 - <code><a href="#coalton-classes-eq-class">Eq</a> (<a href="#coalton-cell-cell-type">Cell</a> :A) &rArr; <a href="#coalton-classes-eq-class">Eq</a> (<a href="#io-classes-mut-var-type">Var</a> :A)</code>
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-classes-mut-var-type">Var</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-classes-mut-var-type">Var</a> :0)</code>
 
 </details>
 
@@ -731,9 +732,9 @@ Concurrent:
 
 Methods:
 - <code>NEW-VAR :: :A &rarr; :M (<a href="#io-classes-mut-var-type">Var</a> :A)</code><br/>Create a new variable with an initial value.
-- <code>READ :: <a href="#io-classes-mut-var-type">Var</a> :A &rarr; :M :A</code><br/>Read the current value stored in a variable.
-- <code>WRITE :: <a href="#io-classes-mut-var-type">Var</a> :A * :A &rarr; :M :A</code><br/>Set the value in a variable and return the old value.
-- <code>MODIFY :: <a href="#io-classes-mut-var-type">Var</a> :A * (:A &rarr; :A) &rarr; :M :A</code><br/>Modify the value in a variable by applying F, and return the new value.
+- <code>READ :: <a href="#io-classes-mut-var-type">Var</a> :A1 &rarr; :M :A1</code><br/>Read the current value stored in a variable.
+- <code>WRITE :: <a href="#io-classes-mut-var-type">Var</a> :A2 * :A2 &rarr; :M :A2</code><br/>Set the value in a variable and return the old value.
+- <code>MODIFY :: <a href="#io-classes-mut-var-type">Var</a> :A3 * (:A3 &rarr; :A3) &rarr; :M :A3</code><br/>Modify the value in a variable by applying F, and return the new value.
 <details>
 <summary>Instances</summary>
 
@@ -775,7 +776,7 @@ Example:
 
 Methods:
 - <code>WRITE :: <a href="#coalton-classes-into-class">Into</a> :A <a href="#coalton-string-type">String</a> &rArr; :A &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Write a string to standard output.
-- <code>WRITE-LINE :: <a href="#coalton-classes-into-class">Into</a> :A <a href="#coalton-string-type">String</a> &rArr; :A &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Write a string to standard output followed by a newline.
+- <code>WRITE-LINE :: <a href="#coalton-classes-into-class">Into</a> :A1 <a href="#coalton-string-type">String</a> &rArr; :A1 &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Write a string to standard output followed by a newline.
 - <code>READ-LINE :: :M <a href="#coalton-string-type">String</a></code><br/>Read a line from standard input.
 <details>
 <summary>Instances</summary>
@@ -844,7 +845,7 @@ Methods:
 - <code>GET-CURRENT-RANDOM-STATE :: :M <a href="#io-classes-random-randomstate-type">RandomState</a></code><br/>Get the current thread&apos;s random state.
 - <code>SET-CURRENT-RANDOM-STATE :: <a href="#io-classes-random-randomstate-type">RandomState</a> &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Set the current thread&apos;s random state.
 - <code>RANDOM :: <a href="#io-classes-random-randomlimit-class">RandomLimit</a> :A &rArr; <a href="#io-classes-random-randomstate-type">RandomState</a> * :A &rarr; :M :A</code><br/>Generate a random value less than LIMIT using the given random state.
-- <code>RANDOM_ :: <a href="#io-classes-random-randomlimit-class">RandomLimit</a> :A &rArr; :A &rarr; :M :A</code><br/>Generate a random value less than LIMIT using the current random state.
+- <code>RANDOM_ :: <a href="#io-classes-random-randomlimit-class">RandomLimit</a> :A1 &rArr; :A1 &rarr; :M :A1</code><br/>Generate a random value less than LIMIT using the current random state.
 <details>
 <summary>Instances</summary>
 
@@ -913,7 +914,7 @@ Controls whether a forked thread is attached to a scope, and if so which one.
 <details>
 <summary>Instances</summary>
 
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-classes-thread-forkscope-type">ForkScope</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-classes-thread-forkscope-type">ForkScope</a> :0)</code>
 
 </details>
 
@@ -1003,7 +1004,7 @@ Strategy object controlling fork behavior (exception semantics + structured conc
 <details>
 <summary>Instances</summary>
 
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-classes-thread-forkstrategy-type">ForkStrategy</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-classes-thread-forkstrategy-type">ForkStrategy</a> :0)</code>
 
 </details>
 
@@ -1039,16 +1040,17 @@ input.
 
 Methods:
 - <code>STOP :: (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) &rArr; :C &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Stop a Concurrent. If the Concurrent has already stopped, does nothing. If the Concurrent is&#xA;masked, this will pend a stop on the Concurrent. When/if the Concurrent becomes completely unmaksed,&#xA;it will stop iself. Regardless of whether the target Concurrent is masked, STOP does not block or&#xA;wait for the target to complete.
-- <code>AWAIT :: (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) &rArr; :C &rarr; :M :A</code><br/>Block the current thread until the target Concurrent is completed, and retrieve its value.&#xA;Re-raises if the target Concurrent raised an unhandled exception
-- <code>MASK :: (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) &rArr; :C &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Mask the Concurrent so it can&apos;t be stopped.
-- <code>UNMASK :: (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) &rArr; :C &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Unmask the Concurrent so it can be stopped. Unmask respects nested masks - if the&#xA;Concurrent has been masked N times, it can only be stopped after being unmasked N times. When the&#xA;Concurrent unmasks, if there are any pending stops, it will immediately stop itself.
-- <code>UNMASK-FINALLY :: (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :IO) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :R) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) &rArr; :C * (<a href="#io-threads-exceptions-unmaskfinallymode-type">UnmaskFinallyMode</a> &rarr; :R <a href="#coalton-unit-type">Unit</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Unmask the thread, run the provided action, and then honor any pending stop for that&#xA;thread after the action finishes.&#xA;&#xA;Warning: There is a very small chance that the UnmaskFinallyMode passed to the callback could be&#xA;inconsistent with whether the Concurrent is ultimately stopped. Regardless of the input, the&#xA;callback should leave any resources in a valid state. An example of a valid callback: closing a log&#xA;file if the thread is stopped, or closing the log file with a final message if the thread is&#xA;continuing.
+- <code>AWAIT :: (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M1) (<a href="#io-classes-thread-threads-class">Threads</a> :RT1 :T1 :M1) &rArr; :C &rarr; :M1 :A</code><br/>Block the current thread until the target Concurrent is completed, and retrieve its value.&#xA;Re-raises if the target Concurrent raised an unhandled exception
+- <code>MASK :: (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M2) (<a href="#io-classes-thread-threads-class">Threads</a> :RT2 :T2 :M2) &rArr; :C &rarr; :M2 <a href="#coalton-unit-type">Unit</a></code><br/>Mask the Concurrent so it can&apos;t be stopped.
+- <code>UNMASK :: (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M3) (<a href="#io-classes-thread-threads-class">Threads</a> :RT3 :T3 :M3) &rArr; :C &rarr; :M3 <a href="#coalton-unit-type">Unit</a></code><br/>Unmask the Concurrent so it can be stopped. Unmask respects nested masks - if the&#xA;Concurrent has been masked N times, it can only be stopped after being unmasked N times. When the&#xA;Concurrent unmasks, if there are any pending stops, it will immediately stop itself.
+- <code>UNMASK-FINALLY :: (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :IO) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M4) (<a href="#io-classes-thread-threads-class">Threads</a> :RT4 :T4 :R) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M4) (<a href="#io-classes-thread-threads-class">Threads</a> :RT4 :T4 :M4) &rArr; :C * (<a href="#io-threads-exceptions-unmaskfinallymode-type">UnmaskFinallyMode</a> &rarr; :R <a href="#coalton-unit-type">Unit</a>) &rarr; :M4 <a href="#coalton-unit-type">Unit</a></code><br/>Unmask the thread, run the provided action, and then honor any pending stop for that&#xA;thread after the action finishes.&#xA;&#xA;Warning: There is a very small chance that the UnmaskFinallyMode passed to the callback could be&#xA;inconsistent with whether the Concurrent is ultimately stopped. Regardless of the input, the&#xA;callback should leave any resources in a valid state. An example of a valid callback: closing a log&#xA;file if the thread is stopped, or closing the log file with a final message if the thread is&#xA;continuing.
 <details>
 <summary>Instances</summary>
 
 - <code><a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-io-impl-io-runtime-delay-iodelay-type">IoDelay</a> :A) :A</code>
 - <code><a href="#io-classes-thread-concurrent-class">Concurrent</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> <a href="#coalton-unit-type">Unit</a></code>
-- <code>(<a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#coalton-list-type">List</a> <a href="#coalton-unit-type">Unit</a>)) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S :I :T) <a href="#coalton-unit-type">Unit</a></code>
+- <code><a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :I :RT) <a href="#coalton-unit-type">Unit</a></code>
+- <code><a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT) <a href="#coalton-unit-type">Unit</a></code>
 - <code><a href="#io-classes-thread-concurrent-class">Concurrent</a> :C :A &rArr; <a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :C :A) (<a href="#coalton-list-type">List</a> :A)</code>
 
 </details>
@@ -1401,7 +1403,7 @@ afterward.
 
 - <code><a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-io-impl-io-runtime-delay-iodelay-type">IoDelay</a> :A) :A</code>
 - <code><a href="#io-classes-delay-delayruntime-class">DelayRuntime</a> <a href="#io-io-impl-runtime-ioruntime-type">IoRuntime</a> <a href="#io-io-impl-io-runtime-delay-iodelay-type">IoDelay</a></code>
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-io-impl-io-runtime-delay-iodelay-type">IoDelay</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-io-impl-io-runtime-delay-iodelay-type">IoDelay</a> :0)</code>
 
 </details>
 
@@ -1425,7 +1427,7 @@ It should not be used by normal application code. Its two main purposes are:
 over the underlying thread type.
 
 Methods:
-- <code>FORK-DELAY! :: <a href="#coalton-types-proxy-type">Proxy</a> :R * <a href="#io-classes-thread-forkstrategy-type">ForkStrategy</a> :T * (Void &rarr; :A) &rarr; :D :A</code><br/>Spawn a new thread to calculate a value, which starts running immediately.&#xA;Returns the handle to the delay, which can manage the lifecycle of the thread.&#xA;&#xA;The ForkStrategy controls both:&#xA;  - how unhandled exceptions behave, and&#xA;  - whether the fork is structured (and which thread&apos;s scope owns it).
+- <code>FORK-DELAY! :: <a href="#io-classes-thread-runtime-class">Runtime</a> :R :T &rArr; <a href="#coalton-types-proxy-type">Proxy</a> :R * <a href="#io-classes-thread-forkstrategy-type">ForkStrategy</a> :T * (Void &rarr; :A) &rarr; :D :A</code><br/>Spawn a new thread to calculate a value, which starts running immediately.&#xA;Returns the handle to the delay, which can manage the lifecycle of the thread.&#xA;&#xA;The ForkStrategy controls both:&#xA;  - how unhandled exceptions behave, and&#xA;  - whether the fork is structured (and which thread&apos;s scope owns it).
 <details>
 <summary>Instances</summary>
 
@@ -1458,7 +1460,7 @@ Methods:
 ### Values
 
 #### <a href="#io-classes-delay-fork-delay-value"><code>(FORK-DELAY OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/delay.lisp#L73-L87">src</a></sub></sup><a name="io-classes-delay-fork-delay-value"></a>
-<code>&forall; (:I (Type &rarr; Type)) :RT (:R (Type &rarr; Type)) :A :T (:M (Type &rarr; Type)) (:D (Type &rarr; Type)). (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-delay-delays-class">Delays</a> :RT :R) (<a href="#io-classes-delay-delayruntime-class">DelayRuntime</a> :RT :D) &rArr; :R :A &key (:scope <a href="#io-classes-thread-forkscope-type">ForkScope</a> :T) (:unhandled <a href="#io-classes-thread-unhandledexceptionstrategy-type">UnhandledExceptionStrategy</a>) &rarr; :M (:D :A)</code>
+<code>&forall; (:I (Type &rarr; Type)) :RT (:R (Type &rarr; Type)) :A :T (:M (Type &rarr; Type)) (:D (Type &rarr; Type)). (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-delay-delays-class">Delays</a> :RT :R) (<a href="#io-classes-delay-delayruntime-class">DelayRuntime</a> :RT :D) (<a href="#io-classes-thread-runtime-class">Runtime</a> :RT :T) &rArr; :R :A &key (:scope <a href="#io-classes-thread-forkscope-type">ForkScope</a> :T) (:unhandled <a href="#io-classes-thread-unhandledexceptionstrategy-type">UnhandledExceptionStrategy</a>) &rarr; :M (:D :A)</code>
 
 Start calculation in a new thread, which starts running immediately. Returns
 the handle to the thread. Can specify an unhandled exception strategy and fork scope.
@@ -1471,7 +1473,7 @@ structured.
 
 ***
 
-#### <a href="#io-io-impl-delay-fork-delay_-value"><code>(FORK-DELAY_ OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/io-delay.lisp#L34-L37">src</a></sub></sup><a name="io-io-impl-delay-fork-delay_-value"></a>
+#### <a href="#io-io-impl-delay-fork-delay_-value"><code>(FORK-DELAY_ OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/io-delay.lisp#L34-L41">src</a></sub></sup><a name="io-io-impl-delay-fork-delay_-value"></a>
 <code>&forall; :A (:M (Type &rarr; Type)). <a href="#coalton-monad-classes-liftto-class">LiftTo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> :M &rArr; <a href="#io-io-impl-simple-io-io-type">IO</a> :A &key (:scope <a href="#io-classes-thread-forkscope-type">ForkScope</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a>) (:unhandled <a href="#io-classes-thread-unhandledexceptionstrategy-type">UnhandledExceptionStrategy</a>) &rarr; :M (<a href="#io-io-impl-io-runtime-delay-iodelay-type">IoDelay</a> :A)</code>
 
 Delay a calculation in an IoThread. Can specify an unhandled exception strategy and
@@ -1502,32 +1504,32 @@ fork scope.
 
 Methods:
 - <code>EXISTS? :: <a href="#coalton-classes-into-class">Into</a> :A <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :A &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-boolean-type">Boolean</a>)</code><br/>Returns whether a file or directory exists.
-- <code>FILE-EXISTS? :: <a href="#coalton-classes-into-class">Into</a> :A <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :A &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-boolean-type">Boolean</a>)</code><br/>Returns True if a pathname names a file that exists.
-- <code>DIRECTORY-EXISTS? :: <a href="#coalton-classes-into-class">Into</a> :A <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :A &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-boolean-type">Boolean</a>)</code><br/>Returns True if a pathname names a directory that exists.
-- <code>OPEN :: <a href="#coalton-file-file-class">File</a> :A &rArr; <a href="#coalton-file-pathname-type">Pathname</a> &key (:direction <a href="#coalton-file-opendirection-type">OpenDirection</a>) (:if-exists <a href="#coalton-file-ifexists-type">IfExists</a>) &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> (<a href="#coalton-file-filestream-type">FileStream</a> :A))</code>
-- <code>CLOSE :: <a href="#coalton-file-filestream-type">FileStream</a> :A &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Closes a FileStream.
-- <code>ABORT :: <a href="#coalton-file-filestream-type">FileStream</a> :A &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Closes a FileStream and aborts all operations..
+- <code>FILE-EXISTS? :: <a href="#coalton-classes-into-class">Into</a> :A1 <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :A1 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-boolean-type">Boolean</a>)</code><br/>Returns True if a pathname names a file that exists.
+- <code>DIRECTORY-EXISTS? :: <a href="#coalton-classes-into-class">Into</a> :A2 <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :A2 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-boolean-type">Boolean</a>)</code><br/>Returns True if a pathname names a directory that exists.
+- <code>OPEN :: <a href="#coalton-file-file-class">File</a> :A3 &rArr; <a href="#coalton-file-pathname-type">Pathname</a> &key (:direction <a href="#coalton-file-opendirection-type">OpenDirection</a>) (:if-exists <a href="#coalton-file-ifexists-type">IfExists</a>) &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> (<a href="#coalton-file-filestream-type">FileStream</a> :A3))</code>
+- <code>CLOSE :: <a href="#coalton-file-filestream-type">FileStream</a> :A4 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Closes a FileStream.
+- <code>ABORT :: <a href="#coalton-file-filestream-type">FileStream</a> :A5 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Closes a FileStream and aborts all operations..
 - <code>CREATE-TEMP-DIRECTORY :: :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-file-pathname-type">Pathname</a>)</code>
 - <code>CREATE-TEMP-FILE :: <a href="#coalton-string-type">String</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-file-pathname-type">Pathname</a>)</code>
-- <code>COPY :: (<a href="#coalton-classes-into-class">Into</a> :A <a href="#coalton-file-pathname-type">Pathname</a>) (<a href="#coalton-classes-into-class">Into</a> :B <a href="#coalton-file-pathname-type">Pathname</a>) &rArr; :A * :B &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Copies a file to a new location.
+- <code>COPY :: (<a href="#coalton-classes-into-class">Into</a> :A6 <a href="#coalton-file-pathname-type">Pathname</a>) (<a href="#coalton-classes-into-class">Into</a> :B <a href="#coalton-file-pathname-type">Pathname</a>) &rArr; :A6 * :B &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Copies a file to a new location.
 - <code>CREATE-DIRECTORY :: <a href="#coalton-classes-into-class">Into</a> :P <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-file-pathname-type">Pathname</a>)</code><br/>This is equivalent to `mkdir -p`. Creates a directory and its parents. The pathname must be a valid directory pathname.
-- <code>DELETE-FILE :: <a href="#coalton-classes-into-class">Into</a> :P <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Deletes a given file if the file exists.
-- <code>REMOVE-DIRECTORY :: <a href="#coalton-classes-into-class">Into</a> :P <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Deletes an empty directory.
-- <code>REMOVE-DIRECTORY-RECURSIVE :: <a href="#coalton-classes-into-class">Into</a> :P <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Deletes a target directory recursively. Equivalent to `rm -r`. Errors if the path is not a directory.
+- <code>DELETE-FILE :: <a href="#coalton-classes-into-class">Into</a> :P1 <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P1 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Deletes a given file if the file exists.
+- <code>REMOVE-DIRECTORY :: <a href="#coalton-classes-into-class">Into</a> :P2 <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P2 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Deletes an empty directory.
+- <code>REMOVE-DIRECTORY-RECURSIVE :: <a href="#coalton-classes-into-class">Into</a> :P3 <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P3 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Deletes a target directory recursively. Equivalent to `rm -r`. Errors if the path is not a directory.
 - <code>SYSTEM-RELATIVE-PATHNAME :: <a href="#coalton-classes-into-class">Into</a> :SYS <a href="#coalton-string-type">String</a> &rArr; :SYS * <a href="#coalton-string-type">String</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-file-pathname-type">Pathname</a>)</code><br/>Generates a system-relative-pathname for a given filename or path. This is a wrapper for `asdf:system-relative-pathname`. `Name` will likely be an empty string unless a subdirectory or filename is specified.
-- <code>READ-FILE-TO-STRING :: <a href="#coalton-classes-into-class">Into</a> :P <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-string-type">String</a>)</code><br/>Reads a file into a string, given a pathname string.
-- <code>READ-FILE-LINES :: <a href="#coalton-classes-into-class">Into</a> :P <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> (<a href="#coalton-list-type">List</a> <a href="#coalton-string-type">String</a>))</code><br/>Reads a file into lines, given a pathname or string.
+- <code>READ-FILE-TO-STRING :: <a href="#coalton-classes-into-class">Into</a> :P4 <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P4 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-string-type">String</a>)</code><br/>Reads a file into a string, given a pathname string.
+- <code>READ-FILE-LINES :: <a href="#coalton-classes-into-class">Into</a> :P5 <a href="#coalton-file-pathname-type">Pathname</a> &rArr; :P5 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> (<a href="#coalton-list-type">List</a> <a href="#coalton-string-type">String</a>))</code><br/>Reads a file into lines, given a pathname or string.
 - <code>READ-CHAR :: <a href="#coalton-file-filestream-type">FileStream</a> <a href="#coalton-char-type">Char</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-char-type">Char</a>)</code><br/>Reads a character from an FileStream.
 - <code>READ-LINE :: <a href="#coalton-file-filestream-type">FileStream</a> <a href="#coalton-char-type">Char</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-string-type">String</a>)</code>
 - <code>WRITE-CHAR :: <a href="#coalton-file-filestream-type">FileStream</a> <a href="#coalton-char-type">Char</a> * <a href="#coalton-char-type">Char</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Writes a `Char` to the stream.
 - <code>WRITE-LINE :: <a href="#coalton-file-filestream-type">FileStream</a> <a href="#coalton-char-type">Char</a> * <a href="#coalton-string-type">String</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Writes a string with an appended newline to a filestream of type Char.
 - <code>WRITE-STRING :: <a href="#coalton-file-filestream-type">FileStream</a> <a href="#coalton-char-type">Char</a> * <a href="#coalton-string-type">String</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Writes a `string` to a FileStream of type Char.
-- <code>READ-FILE-TO-VECTOR :: <a href="#coalton-file-file-class">File</a> :A &rArr; <a href="#coalton-file-filestream-type">FileStream</a> :A &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> (<a href="#coalton-vector-vector-type">Vector</a> :A))</code><br/>Reads a file into a vector of type `:a`.
-- <code>READ-VECTOR :: <a href="#coalton-file-file-class">File</a> :A &rArr; <a href="#coalton-file-filestream-type">FileStream</a> :A * <a href="#coalton-ufix-type">UFix</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> (<a href="#coalton-vector-vector-type">Vector</a> :A))</code><br/>Reads a chunk of a file into a vector of type `:a`.
-- <code>WRITE-VECTOR :: (<a href="#coalton-file-file-class">File</a> :A) (<a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> :A) &rArr; <a href="#coalton-file-filestream-type">FileStream</a> :A * <a href="#coalton-vector-vector-type">Vector</a> :A &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Writes elements of an vector of type `:a` to a stream of type `:a`.
-- <code>WRITE-TO-FILE :: (<a href="#coalton-classes-into-class">Into</a> :P <a href="#coalton-file-pathname-type">Pathname</a>) (<a href="#coalton-file-file-class">File</a> :A) (<a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> :A) &rArr; :P * <a href="#coalton-vector-vector-type">Vector</a> :A &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Opens and writes to a file with data of type :a. Supersedes existing data on the file.
-- <code>APPEND-TO-FILE :: (<a href="#coalton-classes-into-class">Into</a> :P <a href="#coalton-file-pathname-type">Pathname</a>) (<a href="#coalton-file-file-class">File</a> :A) (<a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> :A) &rArr; :P * <a href="#coalton-vector-vector-type">Vector</a> :A &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Opens and appends a file with data of type :a.
-- <code>SET-FILE-POSITION :: <a href="#coalton-file-filestream-type">FileStream</a> :A * <a href="#coalton-ufix-type">UFix</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Sets the file position of a file stream.
+- <code>READ-FILE-TO-VECTOR :: <a href="#coalton-file-file-class">File</a> :A7 &rArr; <a href="#coalton-file-filestream-type">FileStream</a> :A7 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> (<a href="#coalton-vector-vector-type">Vector</a> :A7))</code><br/>Reads a file into a vector of type `:a`.
+- <code>READ-VECTOR :: <a href="#coalton-file-file-class">File</a> :A8 &rArr; <a href="#coalton-file-filestream-type">FileStream</a> :A8 * <a href="#coalton-ufix-type">UFix</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> (<a href="#coalton-vector-vector-type">Vector</a> :A8))</code><br/>Reads a chunk of a file into a vector of type `:a`.
+- <code>WRITE-VECTOR :: (<a href="#coalton-file-file-class">File</a> :A9) (<a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> :A9) &rArr; <a href="#coalton-file-filestream-type">FileStream</a> :A9 * <a href="#coalton-vector-vector-type">Vector</a> :A9 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Writes elements of an vector of type `:a` to a stream of type `:a`.
+- <code>WRITE-TO-FILE :: (<a href="#coalton-classes-into-class">Into</a> :P6 <a href="#coalton-file-pathname-type">Pathname</a>) (<a href="#coalton-file-file-class">File</a> :A10) (<a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> :A10) &rArr; :P6 * <a href="#coalton-vector-vector-type">Vector</a> :A10 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Opens and writes to a file with data of type :a. Supersedes existing data on the file.
+- <code>APPEND-TO-FILE :: (<a href="#coalton-classes-into-class">Into</a> :P7 <a href="#coalton-file-pathname-type">Pathname</a>) (<a href="#coalton-file-file-class">File</a> :A11) (<a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> :A11) &rArr; :P7 * <a href="#coalton-vector-vector-type">Vector</a> :A11 &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Opens and appends a file with data of type :a.
+- <code>SET-FILE-POSITION :: <a href="#coalton-file-filestream-type">FileStream</a> :A12 * <a href="#coalton-ufix-type">UFix</a> &rarr; :M (<a href="#coalton-classes-result-type">Result</a> <a href="#coalton-file-fileerror-type">FileError</a> <a href="#coalton-unit-type">Unit</a>)</code><br/>Sets the file position of a file stream.
 <details>
 <summary>Instances</summary>
 
@@ -1544,7 +1546,7 @@ Methods:
 
 ### Values
 
-#### <a href="#io-gen-impl-file-with-open-file-value"><code>(WITH-OPEN-FILE PTH OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/io-file.lisp#L257-L271">src</a></sub></sup><a name="io-gen-impl-file-with-open-file-value"></a>
+#### <a href="#io-gen-impl-file-with-open-file-value"><code>(WITH-OPEN-FILE PTH OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/io-file.lisp#L257-L270">src</a></sub></sup><a name="io-gen-impl-file-with-open-file-value"></a>
 <code>&forall; (:I (Type &rarr; Type)) :RT :T :P :A (:R (Type &rarr; Type)) :B (:M (Type &rarr; Type)). (<a href="#coalton-file-file-class">File</a> :A) (<a href="#io-classes-file-files-class">Files</a> :I) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-classes-into-class">Into</a> :P <a href="#coalton-file-pathname-type">Pathname</a>) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) &rArr; :P * (<a href="#coalton-file-filestream-type">FileStream</a> :A &rarr; :R :B) &key (:direction <a href="#coalton-file-opendirection-type">OpenDirection</a>) (:if-exists <a href="#coalton-file-ifexists-type">IfExists</a>) &rarr; :M :B</code>
 
 Opens a file stream, performs `op` on it, then closes the stream.
@@ -1562,7 +1564,7 @@ in some cases. Try WITH-OPEN-FILE_ if you have issues.
 
 ***
 
-#### <a href="#io-gen-impl-file-with-temp-directory-value"><code>(WITH-TEMP-DIRECTORY OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/io-file.lisp#L300-L314">src</a></sub></sup><a name="io-gen-impl-file-with-temp-directory-value"></a>
+#### <a href="#io-gen-impl-file-with-temp-directory-value"><code>(WITH-TEMP-DIRECTORY OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/io-file.lisp#L298-L311">src</a></sub></sup><a name="io-gen-impl-file-with-temp-directory-value"></a>
 <code>&forall; (:I (Type &rarr; Type)) :RT :T (:R (Type &rarr; Type)) :A (:M (Type &rarr; Type)). (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-file-files-class">Files</a> :I) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) &rArr; (<a href="#coalton-file-pathname-type">Pathname</a> &rarr; :R :A) &rarr; :M :A</code>
 
 Performs `op` inside a temporary directory.
@@ -1580,7 +1582,7 @@ in some cases. Try WITH-TEMP-DIRECTORY_ if you have issues.
 
 ***
 
-#### <a href="#io-gen-impl-file-with-temp-file-value"><code>(WITH-TEMP-FILE OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/io-file.lisp#L279-L294">src</a></sub></sup><a name="io-gen-impl-file-with-temp-file-value"></a>
+#### <a href="#io-gen-impl-file-with-temp-file-value"><code>(WITH-TEMP-FILE OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/io-file.lisp#L278-L292">src</a></sub></sup><a name="io-gen-impl-file-with-temp-file-value"></a>
 <code>&forall; (:I (Type &rarr; Type)) :RT :T :A (:R (Type &rarr; Type)) :B (:M (Type &rarr; Type)). (<a href="#coalton-file-file-class">File</a> :A) (<a href="#io-classes-file-files-class">Files</a> :I) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) &rArr; (<a href="#coalton-file-filestream-type">FileStream</a> :A &rarr; :R :B) &key (:extension <a href="#coalton-string-type">String</a>) &rarr; :M :B</code>
 
 Performs `op` on a temporary file. File type extensions need to include `.`
@@ -1712,6 +1714,7 @@ Methods:
 <details>
 <summary>Instances</summary>
 
+- <code><a href="#io-classes-unique-uniquegen-class">UniqueGen</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
 - <code><a href="#io-classes-unique-uniquegen-class">UniqueGen</a> :M &rArr; <a href="#io-classes-unique-uniquegen-class">UniqueGen</a> (<a href="#coalton-experimental-do-control-loops-adv-loopt-type">LoopT</a> :M)</code>
 - <code><a href="#io-classes-unique-uniquegen-class">UniqueGen</a> :M &rArr; <a href="#io-classes-unique-uniquegen-class">UniqueGen</a> (<a href="#coalton-monad-environment-envt-type">EnvT</a> :E :M)</code>
 - <code><a href="#io-classes-unique-uniquegen-class">UniqueGen</a> :M &rArr; <a href="#io-classes-unique-uniquegen-class">UniqueGen</a> (<a href="#coalton-monad-statet-statet-type">StateT</a> :S :M)</code>
@@ -2242,7 +2245,7 @@ Concurrent:
 <summary>Instances</summary>
 
 - <code><a href="#io-classes-thread-concurrent-class">Concurrent</a> :C :A &rArr; <a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :C :A) (<a href="#coalton-list-type">List</a> :A)</code>
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :|0| :|1|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :0 :1)</code>
 
 </details>
 
@@ -2252,7 +2255,7 @@ Concurrent:
 
 ### Values
 
-#### <a href="#io-gen-impl-conc-group-enclose-group-value"><code>(ENCLOSE-GROUP CONCURRENTS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L99-L103">src</a></sub></sup><a name="io-gen-impl-conc-group-enclose-group-value"></a>
+#### <a href="#io-gen-impl-conc-group-enclose-group-value"><code>(ENCLOSE-GROUP CONCURRENTS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L96-L100">src</a></sub></sup><a name="io-gen-impl-conc-group-enclose-group-value"></a>
 <code>&forall; :RT :T :C (:M (Type &rarr; Type)) :A. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :C :A) &rArr; <a href="#coalton-list-type">List</a> :C &rarr; :M (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :C :A)</code>
 
 Enclose already forked Concurrents in a ConcurrentGroup.
@@ -2263,7 +2266,7 @@ Warning: After calling, the enclosed Concurrents should only be managed through 
 
 ***
 
-#### <a href="#io-gen-impl-conc-group-fork-group-value"><code>(FORK-GROUP FORK-CONCURRENTS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L86-L95">src</a></sub></sup><a name="io-gen-impl-conc-group-fork-group-value"></a>
+#### <a href="#io-gen-impl-conc-group-fork-group-value"><code>(FORK-GROUP FORK-CONCURRENTS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L83-L92">src</a></sub></sup><a name="io-gen-impl-conc-group-fork-group-value"></a>
 <code>&forall; :RT :T (:M (Type &rarr; Type)) :C :A. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :C :A) &rArr; <a href="#coalton-list-type">List</a> (:M :C) &rarr; :M (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :C :A)</code>
 
 Run a list of IO operations that each forks a Concurrent. Enclose the forked Concurrents in a
@@ -2277,8 +2280,8 @@ Concurrent:
 
 ***
 
-#### <a href="#io-gen-impl-conc-group-fork-n-threads-value"><code>(FORK-N-THREADS N-THREADS OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L74-L82">src</a></sub></sup><a name="io-gen-impl-conc-group-fork-n-threads-value"></a>
-<code>&forall; (:M (Type &rarr; Type)) :RT (:R (Type &rarr; Type)) :A :T. (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :R) &rArr; <a href="#coalton-ufix-type">UFix</a> * (<a href="#coalton-ufix-type">UFix</a> &rarr; :R :A) &rarr; :R (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :T :A)</code>
+#### <a href="#io-gen-impl-conc-group-fork-n-threads-value"><code>(FORK-N-THREADS N-THREADS OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L74-L79">src</a></sub></sup><a name="io-gen-impl-conc-group-fork-n-threads-value"></a>
+<code>&forall; (:M (Type &rarr; Type)) :RT (:R (Type &rarr; Type)) :A :T. (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :R) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) &rArr; <a href="#coalton-ufix-type">UFix</a> * (<a href="#coalton-ufix-type">UFix</a> &rarr; :R :A) &rarr; :R (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :T <a href="#coalton-unit-type">Unit</a>)</code>
 
 Fork `n-threads` running `op` in a `ConcurrentGroup`. Passes a thread index,
 from [0, `n-threads`) to `op`.
@@ -2305,7 +2308,7 @@ A `BoundedScheduler` has a limited capacity, and task submissions block if full.
 <details>
 <summary>Instances</summary>
 
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-bounded-scheduler-boundedscheduler-type">BoundedScheduler</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-bounded-scheduler-boundedscheduler-type">BoundedScheduler</a> :0)</code>
 - <code><a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> <a href="#io-gen-impl-conc-bounded-scheduler-boundedscheduler-type">BoundedScheduler</a></code>
 
 </details>
@@ -2335,7 +2338,7 @@ if too many tasks are submitted.
 <details>
 <summary>Instances</summary>
 
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-unbounded-scheduler-unboundedscheduler-type">UnboundedScheduler</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-unbounded-scheduler-unboundedscheduler-type">UnboundedScheduler</a> :0)</code>
 - <code><a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> <a href="#io-gen-impl-conc-unbounded-scheduler-unboundedscheduler-type">UnboundedScheduler</a></code>
 
 </details>
@@ -2346,7 +2349,7 @@ if too many tasks are submitted.
 
 ### Classes
 
-#### <a href="#io-classes-conc-scheduler-scheduler-class"><code>Scheduler</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/conc/scheduler.lisp#L24-L65">src</a></sub></sup><a name="io-classes-conc-scheduler-scheduler-class"></a>
+#### <a href="#io-classes-conc-scheduler-scheduler-class"><code>Scheduler</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/conc/scheduler.lisp#L29-L70">src</a></sub></sup><a name="io-classes-conc-scheduler-scheduler-class"></a>
 <code><a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S</code>
 
 
@@ -2370,9 +2373,9 @@ should be 0-indexed, from [0, n-threads).
 
 Methods:
 - <code>SUBMIT :: <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; :A * :S :A &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Submit a new item to the Scheduler.&#xA;&#xA;Concurrent:&#xA;  - Blocks if the Scheduler is full. Only bounded Schedulers will ever be full.
-- <code>SUBMIT-WITH :: <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; :A * <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a> * :S :A &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Submit a new item to the Scheduler.&#xA;&#xA;Concurrent:&#xA;  - Blocks if the Scheduler is full, possibly timing out based on STRATEGY. Only bounded&#xA;Schedulers will ever be full.
-- <code>TRY-SUBMIT :: <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; :A * :S :A &rarr; :M <a href="#coalton-boolean-type">Boolean</a></code><br/>Attempt to submit a new item to the Scheduler. Returns `True` if the item was added,&#xA;or `False` if the Scheduler was full. Only bounded Schedulers can be full.
-- <code>TAKE-ITEM :: <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; <a href="#coalton-ufix-type">UFix</a> * :S :A &rarr; :M :A</code><br/>Take the next item from the Scheduler for the given thread.&#xA;&#xA;Concurrent:&#xA;  - May block, sleep, spin, or do anything else to the requesting thread, except&#xA;    (1) leave it masked after returning, or (2) stop the thread.
+- <code>SUBMIT-WITH :: <a href="#io-classes-thread-threads-class">Threads</a> :RT1 :T1 :M1 &rArr; :A1 * <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a> * :S :A1 &rarr; :M1 <a href="#coalton-unit-type">Unit</a></code><br/>Submit a new item to the Scheduler.&#xA;&#xA;Concurrent:&#xA;  - Blocks if the Scheduler is full, possibly timing out based on STRATEGY. Only bounded&#xA;Schedulers will ever be full.
+- <code>TRY-SUBMIT :: <a href="#io-classes-thread-threads-class">Threads</a> :RT2 :T2 :M2 &rArr; :A2 * :S :A2 &rarr; :M2 <a href="#coalton-boolean-type">Boolean</a></code><br/>Attempt to submit a new item to the Scheduler. Returns `True` if the item was added,&#xA;or `False` if the Scheduler was full. Only bounded Schedulers can be full.
+- <code>TAKE-ITEM :: <a href="#io-classes-thread-threads-class">Threads</a> :RT3 :T3 :M3 &rArr; <a href="#coalton-ufix-type">UFix</a> * :S :A3 &rarr; :M3 :A3</code><br/>Take the next item from the Scheduler for the given thread.&#xA;&#xA;Concurrent:&#xA;  - May block, sleep, spin, or do anything else to the requesting thread, except&#xA;    (1) leave it masked after returning, or (2) stop the thread.
 <details>
 <summary>Instances</summary>
 
@@ -2401,18 +2404,18 @@ Methods:
 
 # Package `IO/CONC/WORKER-POOL`<a name="io-conc-worker-pool-package"></a>
 
-### Structs
+### Types
 
-#### <a href="#io-gen-impl-conc-worker-pool-indexchunk-type"><code>IndexChunk</code></a> <sup><sub>[STRUCT] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L167-L170">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-indexchunk-type"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-runnerpool-type"><code>RunnerPool</code></a> <sup><sub>[TYPE] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L320-L322">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-runnerpool-type"></a>
 
-A chunk of indexed work with a start and end (exclusive).
+A pool of worker threads that execute `:i`-type IO operations submitted to the pool.
 
 <details>
 <summary>Instances</summary>
 
-- <code>(<a href="#coalton-classes-eq-class">Eq</a> <a href="#coalton-ufix-type">UFix</a>) (<a href="#coalton-classes-eq-class">Eq</a> <a href="#coalton-ufix-type">UFix</a>) &rArr; <a href="#coalton-classes-eq-class">Eq</a> <a href="#io-gen-impl-conc-worker-pool-indexchunk-type">IndexChunk</a></code>
-- <code><a href="#coalton-iterator-intoiterator-class">IntoIterator</a> <a href="#io-gen-impl-conc-worker-pool-indexchunk-type">IndexChunk</a> <a href="#coalton-ufix-type">UFix</a></code>
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> <a href="#io-gen-impl-conc-worker-pool-indexchunk-type">IndexChunk</a></code>
+- <code><a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :I :RT) <a href="#coalton-unit-type">Unit</a></code>
+- <code><a href="#io-gen-impl-conc-worker-pool-pool-class">Pool</a> (<a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :I)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :0 :1)</code>
 
 </details>
 
@@ -2420,15 +2423,48 @@ A chunk of indexed work with a start and end (exclusive).
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-workerpool-type"><code>WorkerPool :S :I :T</code></a> <sup><sub>[STRUCT] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L47-L51">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-workerpool-type"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-schedulermode-type"><code>SchedulerMode</code></a> <sup><sub>[TYPE] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L404-L406">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-schedulermode-type"></a>
+<details>
+<summary>Instances</summary>
 
-A pool of worker threads that execute jobs submitted to the pool.
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> <a href="#io-gen-impl-conc-worker-pool-schedulermode-type">SchedulerMode</a></code>
+
+</details>
+
+
+
+***
+
+#### <a href="#io-gen-impl-conc-worker-pool-task-type"><code>Task</code></a> <sup><sub>[TYPE] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L63-L69">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-task-type"></a>
+
+A task submitted to a worker pool. Can represent a raw task value, a chunk of tasks,
+or a shutdown sentinel.
+
+WARNING: For efficiency, `Task` erases the type of one-off tasks at runtime. As such,
+`Task` objects cannot be safely submitted into a `WorkerPool` themselves. This should
+never be required, in any case.
 
 <details>
 <summary>Instances</summary>
 
-- <code>(<a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#coalton-list-type">List</a> <a href="#coalton-unit-type">Unit</a>)) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S :I :T) <a href="#coalton-unit-type">Unit</a></code>
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :|0| :|1| :|2|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-worker-pool-task-type">Task</a> :0)</code>
+
+</details>
+
+
+
+***
+
+#### <a href="#io-gen-impl-conc-worker-pool-workerpool-type"><code>WorkerPool</code></a> <sup><sub>[TYPE] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L135-L141">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-workerpool-type"></a>
+
+A pool of worker threads that execute :a values submitted to the pool.
+
+<details>
+<summary>Instances</summary>
+
+- <code><a href="#io-classes-thread-concurrent-class">Concurrent</a> (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT) <a href="#coalton-unit-type">Unit</a></code>
+- <code><a href="#io-gen-impl-conc-worker-pool-pool-class">Pool</a> (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :0 :1)</code>
 
 </details>
 
@@ -2438,42 +2474,62 @@ A pool of worker threads that execute jobs submitted to the pool.
 
 ### Values
 
-#### <a href="#io-gen-impl-conc-worker-pool-new-worker-pool-value"><code>(NEW-WORKER-POOL N-THREADS SCHEDULER)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L74-L86">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-worker-pool-value"></a>
-<code>&forall; :RT (:S (Type &rarr; Type)) (:I (Type &rarr; Type)) (:M (Type &rarr; Type)) :T. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#coalton-ufix-type">UFix</a> * :S (<a href="#coalton-optional-type">Optional</a> (:I <a href="#coalton-unit-type">Unit</a>)) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S :I :T)</code>
+#### <a href="#io-gen-impl-conc-worker-pool-new-runner-pool-value"><code>(NEW-RUNNER-POOL)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L428-L440">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-runner-pool-value"></a>
+<code>&forall; :T (:M (Type &rarr; Type)) (:I (Type &rarr; Type)) :RT. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) &rArr; &key (:n-threads <a href="#coalton-ufix-type">UFix</a>) (:scheduler-mode <a href="#io-gen-impl-conc-worker-pool-schedulermode-type">SchedulerMode</a>) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :I :RT)</code>
 
-Create a new worker pool. Automatically forks N-THREADS worker threads.
+Create a new `RunnerPool`. Can specify number of threads and the type of scheduler
+algorithm used.
 
-
-
-***
-
-#### <a href="#io-io-impl-conc-worker-pool-new-worker-pool_-value"><code>(NEW-WORKER-POOL_)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/conc/worker-pool.lisp#L34-L34">src</a></sub></sup><a name="io-io-impl-conc-worker-pool-new-worker-pool_-value"></a>
-<code>&forall; (:S (Type &rarr; Type)) (:M (Type &rarr; Type)). (<a href="#io-classes-thread-threads-class">Threads</a> <a href="#io-io-impl-runtime-ioruntime-type">IoRuntime</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> :M) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> :M) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#coalton-ufix-type">UFix</a> * :S (<a href="#coalton-optional-type">Optional</a> (<a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#coalton-unit-type">Unit</a>)) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S <a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a>)</code>
-
-
-***
-
-#### <a href="#io-gen-impl-conc-worker-pool-request-shutdown-value"><code>(REQUEST-SHUTDOWN POOL)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L120-L126">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-request-shutdown-value"></a>
-<code>&forall; :RT (:S (Type &rarr; Type)) (:I (Type &rarr; Type)) :T (:M (Type &rarr; Type)). (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S :I :T &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
-
-Request a shutdown. The threads in the pool will shutdown when all of the jobs already
-in the queue are completed.
-
-To immediately stop the threads, use `stop`.
+Defaults to 4 worker threads and an Unbounded scheduler.
 
 
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-submit-indexed-chunks-value"><code>(SUBMIT-INDEXED-CHUNKS POOL START END CHUNK-SIZE CHUNK-&gt;JOB)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L182-L214">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-indexed-chunks-value"></a>
-<code>&forall; :RT (:S (Type &rarr; Type)) (:I (Type &rarr; Type)) :T (:R (Type &rarr; Type)) :A (:M (Type &rarr; Type)). (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S :I :T * <a href="#coalton-ufix-type">UFix</a> * <a href="#coalton-ufix-type">UFix</a> * <a href="#coalton-ufix-type">UFix</a> * (<a href="#io-gen-impl-conc-worker-pool-indexchunk-type">IndexChunk</a> &rarr; :R :A) &key (:timeout <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
+#### <a href="#io-gen-impl-conc-worker-pool-new-runner-pool-with-value"><code>(NEW-RUNNER-POOL-WITH N-THREADS SCHEDULER)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L326-L333">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-runner-pool-with-value"></a>
+<code>&forall; :T (:S (Type &rarr; Type)) (:I (Type &rarr; Type)) (:M (Type &rarr; Type)) :RT. (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) &rArr; <a href="#coalton-ufix-type">UFix</a> * :S (<a href="#io-gen-impl-conc-worker-pool-task-type">Task</a> (:I <a href="#coalton-unit-type">Unit</a>)) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :I :RT)</code>
 
-Submit chunks of indexed-work to the worker pool. The first chunk starts at `start`,
-and the last chunk ends at `end`, exclusive. Each chunk has size `chunk-size`, except the
-last, which has the remaining work. A job is responsible for executing all work inside the
-chunk it is passed.
+Create a new `RunnerPool` backed by `scheduler`.
 
-Any jobs submitted after a shutdown request will be ignored.
+This transfers ownership of `scheduler` to the `WorkerPool`. Nothing else should use
+`scheduler` after this.
+
+
+
+***
+
+#### <a href="#io-gen-impl-conc-worker-pool-new-worker-pool-value"><code>(NEW-WORKER-POOL OP-PAYLOAD)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L412-L423">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-worker-pool-value"></a>
+<code>&forall; :RT (:M (Type &rarr; Type)) (:I (Type &rarr; Type)) :A :T :X. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) &rArr; (:A &rarr; :I :X) &key (:n-threads <a href="#coalton-ufix-type">UFix</a>) (:scheduler-mode <a href="#io-gen-impl-conc-worker-pool-schedulermode-type">SchedulerMode</a>) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT)</code>
+
+Create a new `WorkerPool`. Can specify number of threads and the type of scheduler
+algorithm used.
+
+Defaults to 4 worker threads and an Unbounded scheduler.
+
+
+
+***
+
+#### <a href="#io-gen-impl-conc-worker-pool-new-worker-pool-with-value"><code>(NEW-WORKER-POOL-WITH N-THREADS SCHEDULER OP-PAYLOAD)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L172-L189">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-worker-pool-with-value"></a>
+<code>&forall; :RT (:M (Type &rarr; Type)) (:I (Type &rarr; Type)) :A (:S (Type &rarr; Type)) :T :X. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#coalton-ufix-type">UFix</a> * :S (<a href="#io-gen-impl-conc-worker-pool-task-type">Task</a> :A) * (:A &rarr; :I :X) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT)</code>
+
+Create a new `WorkerPool` backed by `scheduler`.
+
+This transfers ownership of `scheduler` to the `WorkerPool`. Nothing else should use
+`scheduler` after this.
+
+
+
+***
+
+#### <a href="#io-gen-impl-conc-worker-pool-submit-chunk-value"><code>(SUBMIT-CHUNK POOL TASKS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L211-L227">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-chunk-value"></a>
+<code>&forall; :T :A :RT :V (:M (Type &rarr; Type)). (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) (<a href="#coalton-iterator-intoiterator-class">IntoIterator</a> :V :A) &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT * :V &key (:timeout-strategy <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
+
+Submit a chunk of tasks to the worker pool. Any jobs submitted after a shutdown
+request will be ignored. If `tasks` is a bare `Iterator`, or any other instance of 
+`IntoIterator` that produces a shared, mutable iterator, then it will be consumed.
+
+Accepts an optional timeout.
 
 Concurrent:
   - If the pool's scheduler is backed by a bounded data structure, then this can block
@@ -2483,15 +2539,14 @@ Concurrent:
 
 ***
 
-#### <a href="#io-io-impl-conc-worker-pool-submit-indexed-chunks_-value"><code>(SUBMIT-INDEXED-CHUNKS_)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/conc/worker-pool.lisp#L50-L61">src</a></sub></sup><a name="io-io-impl-conc-worker-pool-submit-indexed-chunks_-value"></a>
-<code>&forall; (:S (Type &rarr; Type)) :A (:M (Type &rarr; Type)). (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> :M) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S <a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> * <a href="#coalton-ufix-type">UFix</a> * <a href="#coalton-ufix-type">UFix</a> * <a href="#coalton-ufix-type">UFix</a> * (<a href="#io-gen-impl-conc-worker-pool-indexchunk-type">IndexChunk</a> &rarr; <a href="#io-io-impl-simple-io-io-type">IO</a> :A) &key (:timeout <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
+#### <a href="#io-gen-impl-conc-worker-pool-submit-indexed-chunks-value"><code>(SUBMIT-INDEXED-CHUNKS POOL START END CHUNK-SIZE)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L232-L260">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-indexed-chunks-value"></a>
+<code>&forall; :T :RT (:M (Type &rarr; Type)). (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> <a href="#coalton-ufix-type">UFix</a> :RT * <a href="#coalton-ufix-type">UFix</a> * <a href="#coalton-ufix-type">UFix</a> * <a href="#coalton-ufix-type">UFix</a> &key (:timeout-strategy <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
 
 Submit chunks of indexed-work to the worker pool. The first chunk starts at `start`,
 and the last chunk ends at `end`, exclusive. Each chunk has size `chunk-size`, except the
-last, which has the remaining work. A job is responsible for executing all work inside the
-chunk it is passed.
+last, which has the remaining work.
 
-Any jobs submitted after a shutdown request will be ignored.
+Any jobs submitted after a shutdown request will be ignored. Accepts an optional timeout.
 
 Concurrent:
   - If the pool's scheduler is backed by a bounded data structure, then this can block
@@ -2501,98 +2556,73 @@ Concurrent:
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-submit-job-value"><code>(SUBMIT-JOB POOL JOB)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L109-L116">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-job-value"></a>
-<code>&forall; :RT (:S (Type &rarr; Type)) (:I (Type &rarr; Type)) :T (:R (Type &rarr; Type)) :A (:M (Type &rarr; Type)). (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S :I :T * :R :A &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
+#### <a href="#io-gen-impl-conc-worker-pool-submit-job-value"><code>(SUBMIT-JOB POOL OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L339-L356">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-job-value"></a>
+<code>&forall; :T (:I (Type &rarr; Type)) :RT (:R (Type &rarr; Type)) (:M (Type &rarr; Type)). (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) &rArr; <a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :I :RT * :R <a href="#coalton-unit-type">Unit</a> &key (:timeout-strategy <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
+
+Submit an operation to the runner pool. Any jobs submitted after a shutdown request
+will be ignored.
+
+Accepts an optional timeout.
+
+Concurrent:
+  - If the pool's scheduler is backed by a bounded data structure, then this can block
+    while the scheduler is full.
+
+
+
+***
+
+#### <a href="#io-io-impl-conc-worker-pool-submit-job_-value"><code>(SUBMIT-JOB_ POOL OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/conc/worker-pool.lisp#L28-L37">src</a></sub></sup><a name="io-io-impl-conc-worker-pool-submit-job_-value"></a>
+<code>&forall; (:M (Type &rarr; Type)). (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> :M) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> :M) &rArr; <a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> <a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#io-io-impl-runtime-ioruntime-type">IoRuntime</a> * <a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#coalton-unit-type">Unit</a> &key (:timeout-strategy <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
+
+Submit an operation to the runner pool. Any jobs submitted after a shutdown request
+will be ignored.
+
+Accepts an optional timeout.
+
+Concurrent:
+  - If the pool's scheduler is backed by a bounded data structure, then this can block
+    while the scheduler is full.
+
+
+
+***
+
+#### <a href="#io-gen-impl-conc-worker-pool-submit-task-value"><code>(SUBMIT-TASK POOL TASK)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L193-L206">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-task-value"></a>
+<code>&forall; :T :A :RT (:M (Type &rarr; Type)). <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT * :A &key (:timeout-strategy <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
 
 Submit a job to the worker pool. Any jobs submitted after a shutdown request will
 be ignored.
 
+Accepts an optional timeout.
+
 Concurrent:
   - If the pool's scheduler is backed by a bounded data structure, then this can block
     while the scheduler is full.
 
-
-
-***
-
-#### <a href="#io-gen-impl-conc-worker-pool-submit-job-with-value"><code>(SUBMIT-JOB-WITH STRATEGY POOL JOB)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L91-L103">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-job-with-value"></a>
-<code>&forall; :RT (:S (Type &rarr; Type)) (:I (Type &rarr; Type)) :T (:R (Type &rarr; Type)) :A (:M (Type &rarr; Type)). (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a> * <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S :I :T * :R :A &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
-
-Submit a job to the worker pool. Any jobs submitted after a shutdown request will
-be ignored.
-
-Concurrent:
-  - If the pool's scheduler is backed by a bounded data structure, then this can block
-    while the scheduler is full, possibly timing out based on STRATEGY.
-
-
-
-***
-
-#### <a href="#io-io-impl-conc-worker-pool-submit-job-with_-value"><code>(SUBMIT-JOB-WITH_)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/conc/worker-pool.lisp#L44-L44">src</a></sub></sup><a name="io-io-impl-conc-worker-pool-submit-job-with_-value"></a>
-<code>&forall; (:S (Type &rarr; Type)) :A (:M (Type &rarr; Type)). (<a href="#io-classes-thread-threads-class">Threads</a> <a href="#io-io-impl-runtime-ioruntime-type">IoRuntime</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> :M) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> :M) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a> * <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S <a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> * <a href="#io-io-impl-simple-io-io-type">IO</a> :A &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
-
-
-***
-
-#### <a href="#io-io-impl-conc-worker-pool-submit-job_-value"><code>(SUBMIT-JOB_)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/conc/worker-pool.lisp#L39-L39">src</a></sub></sup><a name="io-io-impl-conc-worker-pool-submit-job_-value"></a>
-<code>&forall; (:S (Type &rarr; Type)) :A (:M (Type &rarr; Type)). (<a href="#io-classes-thread-threads-class">Threads</a> <a href="#io-io-impl-runtime-ioruntime-type">IoRuntime</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> :M) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> :M) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :S <a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> * <a href="#io-io-impl-simple-io-io-type">IO</a> :A &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
 
 
 ***
 
 ### Macros
 
-#### <a href="#io-gen-impl-conc-worker-pool-do-submit-indexed-chunks-macro"><code>DO-SUBMIT-INDEXED-CHUNKS (POOL (CHUNK-SYM (START END CHUNK-SIZE &amp;KEY (TIMEOUT (QUOTE NOTIMEOUT)))) &amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-gen-impl-conc-worker-pool-do-submit-indexed-chunks-macro"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-do-new-worker-pool-macro"><code>DO-NEW-WORKER-POOL ((TASK-SYM &amp;KEY N-THREADS SCHEDULER-MODE) &amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-gen-impl-conc-worker-pool-do-new-worker-pool-macro"></a>
 
-Submit chunks of indexed-work to the worker pool. The first chunk starts at `start`,
-and the last chunk ends at `end`, exclusive. Each chunk has size `chunk-size`, except the
-last, which has the remaining work. A job is responsible for executing all work inside the
-chunk it is passed.
 
-Any jobs submitted after a shutdown request will be ignored.
+***
 
-Concurrent:
-  - If the pool's scheduler is backed by a bounded data structure, then this can block
-    while the scheduler is full.
+#### <a href="#io-gen-impl-conc-worker-pool-do-submit-job-macro"><code>DO-SUBMIT-JOB ((POOL &amp;KEY TIMEOUT-STRATEGY) &amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-gen-impl-conc-worker-pool-do-submit-job-macro"></a>
+
+Submit an IO wrapped in `do` notation to the `pool`.
 
 
 
 ***
 
-#### <a href="#io-io-impl-conc-worker-pool-do-submit-indexed-chunks_-macro"><code>DO-SUBMIT-INDEXED-CHUNKS_ (POOL (CHUNK-SYM (START END CHUNK-SIZE &amp;KEY (TIMEOUT (QUOTE NOTIMEOUT)))) &amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-io-impl-conc-worker-pool-do-submit-indexed-chunks_-macro"></a>
+#### <a href="#io-io-impl-conc-worker-pool-do-submit-job_-macro"><code>DO-SUBMIT-JOB_ ((POOL &amp;KEY TIMEOUT-STRATEGY) &amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-io-impl-conc-worker-pool-do-submit-job_-macro"></a>
 
-Submit chunks of indexed-work to the worker pool. The first chunk starts at `start`,
-and the last chunk ends at `end`, exclusive. Each chunk has size `chunk-size`, except the
-last, which has the remaining work. A job is responsible for executing all work inside the
-chunk it is passed.
+Submit an IO wrapped in `do` notation to the `pool`.
 
-Any jobs submitted after a shutdown request will be ignored.
-
-Concurrent:
-  - If the pool's scheduler is backed by a bounded data structure, then this can block
-    while the scheduler is full.
-
-
-
-***
-
-#### <a href="#io-gen-impl-conc-worker-pool-do-submit-job-macro"><code>DO-SUBMIT-JOB (POOL &amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-gen-impl-conc-worker-pool-do-submit-job-macro"></a>
-
-
-***
-
-#### <a href="#io-gen-impl-conc-worker-pool-do-submit-job-with-macro"><code>DO-SUBMIT-JOB-WITH (STRATEGY POOL &amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-gen-impl-conc-worker-pool-do-submit-job-with-macro"></a>
-
-
-***
-
-#### <a href="#io-io-impl-conc-worker-pool-do-submit-job-with_-macro"><code>DO-SUBMIT-JOB-WITH_ (STRATEGY POOL &amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-io-impl-conc-worker-pool-do-submit-job-with_-macro"></a>
-
-
-***
-
-#### <a href="#io-io-impl-conc-worker-pool-do-submit-job_-macro"><code>DO-SUBMIT-JOB_ (POOL &amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-io-impl-conc-worker-pool-do-submit-job_-macro"></a>
 
 
 ***
@@ -2609,7 +2639,7 @@ associated `Promise`. Once a future is completed, it cannot be overwritten.
 <details>
 <summary>Instances</summary>
 
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-future-future-type">Future</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-future-future-type">Future</a> :0)</code>
 
 </details>
 
@@ -2624,7 +2654,7 @@ Used to satisfy or fail the associated `Future`.
 <details>
 <summary>Instances</summary>
 
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-future-promise-type">Promise</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-future-promise-type">Promise</a> :0)</code>
 
 </details>
 
@@ -2662,7 +2692,7 @@ Will not overwrite a previously completed future. Returns `True` if fails the fu
 ***
 
 #### <a href="#io-gen-impl-conc-future-fork-future-value"><code>(FORK-FUTURE THUNK)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/io-future.lisp#L123-L138">src</a></sub></sup><a name="io-gen-impl-conc-future-fork-future-value"></a>
-<code>&forall; (:I (Type &rarr; Type)) :RT :A (:R (Type &rarr; Type)) :B :T (:M (Type &rarr; Type)). (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :R) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) &rArr; (<a href="#io-gen-impl-conc-future-promise-type">Promise</a> :A &rarr; :R :B) &key (:scope <a href="#io-classes-thread-forkscope-type">ForkScope</a> :T) (:unhandled <a href="#io-classes-thread-unhandledexceptionstrategy-type">UnhandledExceptionStrategy</a>) &rarr; :M (<a href="#coalton-classes-tuple-type">Tuple</a> (<a href="#io-gen-impl-conc-future-future-type">Future</a> :A) :T)</code>
+<code>&forall; (:I (Type &rarr; Type)) :RT :A (:R (Type &rarr; Type)) :B :T (:M (Type &rarr; Type)). (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :R) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) &rArr; (<a href="#io-gen-impl-conc-future-promise-type">Promise</a> :A &rarr; :R :B) &key (:scope <a href="#io-classes-thread-forkscope-type">ForkScope</a> :T) (:unhandled <a href="#io-classes-thread-unhandledexceptionstrategy-type">UnhandledExceptionStrategy</a>) &rarr; :M #[(<a href="#io-gen-impl-conc-future-future-type">Future</a> :A) :T]</code>
 
 Create a future-promise pair. Start a new thread with the `Promise`. Return the
 `Future` and a handle to the running thread.
@@ -2681,7 +2711,7 @@ structured.
 ***
 
 #### <a href="#io-io-impl-future-fork-future_-value"><code>(FORK-FUTURE_ THUNK)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/io-future.lisp#L29-L36">src</a></sub></sup><a name="io-io-impl-future-fork-future_-value"></a>
-<code>&forall; :A :B (:M (Type &rarr; Type)). (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> :M) (<a href="#io-classes-thread-threads-class">Threads</a> <a href="#io-io-impl-runtime-ioruntime-type">IoRuntime</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> :M) &rArr; (<a href="#io-gen-impl-conc-future-promise-type">Promise</a> :A &rarr; <a href="#io-io-impl-simple-io-io-type">IO</a> :B) &key (:scope <a href="#io-classes-thread-forkscope-type">ForkScope</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a>) (:unhandled <a href="#io-classes-thread-unhandledexceptionstrategy-type">UnhandledExceptionStrategy</a>) &rarr; :M (<a href="#coalton-classes-tuple-type">Tuple</a> (<a href="#io-gen-impl-conc-future-future-type">Future</a> :A) <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a>)</code>
+<code>&forall; :A :B (:M (Type &rarr; Type)). (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> :M) (<a href="#io-classes-thread-threads-class">Threads</a> <a href="#io-io-impl-runtime-ioruntime-type">IoRuntime</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> :M) &rArr; (<a href="#io-gen-impl-conc-future-promise-type">Promise</a> :A &rarr; <a href="#io-io-impl-simple-io-io-type">IO</a> :B) &key (:scope <a href="#io-classes-thread-forkscope-type">ForkScope</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a>) (:unhandled <a href="#io-classes-thread-unhandledexceptionstrategy-type">UnhandledExceptionStrategy</a>) &rarr; :M #[(<a href="#io-gen-impl-conc-future-future-type">Future</a> :A) <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a>]</code>
 
 Create a future-promise pair. Start a new thread with the `Promise`. Return the
 `Future` and a handle to the running thread.
@@ -2720,7 +2750,7 @@ Concurrent:
 ***
 
 #### <a href="#io-gen-impl-conc-future-new-future-value"><code>NEW-FUTURE</code></a> <sup><sub>[VALUE] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/io-future.lisp#L56-L63">src</a></sub></sup><a name="io-gen-impl-conc-future-new-future-value"></a>
-<code>&forall; :RT :T (:M (Type &rarr; Type)) :A. <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; :M (<a href="#coalton-classes-tuple-type">Tuple</a> (<a href="#io-gen-impl-conc-future-future-type">Future</a> :A) (<a href="#io-gen-impl-conc-future-promise-type">Promise</a> :A))</code>
+<code>&forall; :RT :T (:M (Type &rarr; Type)) :A. <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; :M #[(<a href="#io-gen-impl-conc-future-future-type">Future</a> :A) (<a href="#io-gen-impl-conc-future-promise-type">Promise</a> :A)]</code>
 
 Create a new `Future` and an associated `Promise`.
 
@@ -2754,7 +2784,7 @@ A container that can be read and modified atomically.
 <details>
 <summary>Instances</summary>
 
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-atomic-atvar-type">AtVar</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-atomic-atvar-type">AtVar</a> :0)</code>
 
 </details>
 
@@ -2853,7 +2883,7 @@ deadlocks and other race conditions.
 <details>
 <summary>Instances</summary>
 
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-mvar-mvar-type">MVar</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-mvar-mvar-type">MVar</a> :0)</code>
 
 </details>
 
@@ -3011,7 +3041,7 @@ Concurrent:
 
 ***
 
-#### <a href="#io-gen-impl-conc-mvar-with-mvar-value"><code>(WITH-MVAR MVAR OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/io-mvar.lisp#L410-L433">src</a></sub></sup><a name="io-gen-impl-conc-mvar-with-mvar-value"></a>
+#### <a href="#io-gen-impl-conc-mvar-with-mvar-value"><code>(WITH-MVAR MVAR OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/io-mvar.lisp#L410-L432">src</a></sub></sup><a name="io-gen-impl-conc-mvar-with-mvar-value"></a>
 <code>&forall; (:I (Type &rarr; Type)) :RT :T :A (:R (Type &rarr; Type)) :B (:M (Type &rarr; Type)). (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) &rArr; <a href="#io-gen-impl-conc-mvar-mvar-type">MVar</a> :A * (:A &rarr; :R :B) &rarr; :M :B</code>
 
 Run an operation with the value from an MVar, blocking until one is available.
@@ -3100,9 +3130,9 @@ a `Queue` is bounded then `enqueue` must block if it is full.
 
 Methods:
 - <code>ENQUEUE :: <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; :A * :Q :A &key (:timeout <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code><br/>Add a value to the end of the queue. If the queue is bounded and full, must block&#xA;until the value can be added.&#xA;&#xA;Can specify a timeout.
-- <code>TRY-ENQUEUE :: <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; :A * :Q :A &rarr; :M <a href="#coalton-boolean-type">Boolean</a></code><br/>Attempt to add a value to the end of the queue. Returns `True` if it succeeded, or&#xA;`False` if it failed. If the queue is unbounded, must always return true.
-- <code>DEQUEUE :: <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; :Q :A &key (:timeout <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M :A</code><br/>Pop the value at the front of the queue. If the queue is empty, must block until a&#xA;value is present.&#xA;&#xA;Can specify a timeout.
-- <code>TRY-DEQUEUE :: <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; :Q :A &rarr; :M (<a href="#coalton-optional-type">Optional</a> :A)</code><br/>Try to pop the value at the front of the queue. Returns `None` if empty.
+- <code>TRY-ENQUEUE :: <a href="#io-classes-thread-threads-class">Threads</a> :RT1 :T1 :M1 &rArr; :A1 * :Q :A1 &rarr; :M1 <a href="#coalton-boolean-type">Boolean</a></code><br/>Attempt to add a value to the end of the queue. Returns `True` if it succeeded, or&#xA;`False` if it failed. If the queue is unbounded, must always return true.
+- <code>DEQUEUE :: <a href="#io-classes-thread-threads-class">Threads</a> :RT2 :T2 :M2 &rArr; :Q :A2 &key (:timeout <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M2 :A2</code><br/>Pop the value at the front of the queue. If the queue is empty, must block until a&#xA;value is present.&#xA;&#xA;Can specify a timeout.
+- <code>TRY-DEQUEUE :: <a href="#io-classes-thread-threads-class">Threads</a> :RT3 :T3 :M3 &rArr; :Q :A3 &rarr; :M3 (<a href="#coalton-optional-type">Optional</a> :A3)</code><br/>Try to pop the value at the front of the queue. Returns `None` if empty.
 <details>
 <summary>Instances</summary>
 
@@ -3127,7 +3157,7 @@ A bounded FIFO Multi-Producer, Multi-Consumer Queue.
 <summary>Instances</summary>
 
 - <code><a href="#io-gen-impl-conc-queues-queue-class">Queue</a> <a href="#io-gen-impl-conc-queues-bounded-mpmc-boundedmpmcqueue-type">BoundedMpmcQueue</a></code>
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-queues-bounded-mpmc-boundedmpmcqueue-type">BoundedMpmcQueue</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-queues-bounded-mpmc-boundedmpmcqueue-type">BoundedMpmcQueue</a> :0)</code>
 
 </details>
 
@@ -3158,7 +3188,7 @@ A synchronized FIFO queue to pass data between threads.
 <summary>Instances</summary>
 
 - <code><a href="#io-gen-impl-conc-queues-queue-class">Queue</a> <a href="#io-gen-impl-conc-queues-unbounded-mpmc-unboundedmpmcqueue-type">UnboundedMpmcQueue</a></code>
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-queues-unbounded-mpmc-unboundedmpmcqueue-type">UnboundedMpmcQueue</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-queues-unbounded-mpmc-unboundedmpmcqueue-type">UnboundedMpmcQueue</a> :0)</code>
 
 </details>
 
@@ -3188,7 +3218,7 @@ A transaction that can be run using `run-tx`.
 - <code><a href="#coalton-classes-applicative-class">Applicative</a> <a href="#io-gen-impl-conc-stm-stm-type">STM</a></code>
 - <code><a href="#coalton-classes-functor-class">Functor</a> <a href="#io-gen-impl-conc-stm-stm-type">STM</a></code>
 - <code><a href="#coalton-classes-monad-class">Monad</a> <a href="#io-gen-impl-conc-stm-stm-type">STM</a></code>
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-stm-stm-type">STM</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-stm-stm-type">STM</a> :0)</code>
 
 </details>
 
@@ -3204,7 +3234,7 @@ A Transaction Variable that can be read and modified inside an STM transaction.
 <summary>Instances</summary>
 
 - <code>(<a href="#coalton-classes-eq-class">Eq</a> (<a href="#coalton-cell-cell-type">Cell</a> :A)) (<a href="#coalton-classes-eq-class">Eq</a> <a href="#io-gen-impl-conc-parking-parkingset-type">ParkingSet</a>) &rArr; <a href="#coalton-classes-eq-class">Eq</a> (<a href="#io-gen-impl-conc-stm-tvar-type">TVar</a> :A)</code>
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-stm-tvar-type">TVar</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-stm-tvar-type">TVar</a> :0)</code>
 
 </details>
 
@@ -3403,7 +3433,7 @@ A transactional array, where each element is a synchronized transactional variab
 <details>
 <summary>Instances</summary>
 
-- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-stm-tarray-tarray-type">TArray</a> :|0|)</code>
+- <code><a href="#coalton-types-runtimerepr-class">RuntimeRepr</a> (<a href="#io-gen-impl-conc-stm-tarray-tarray-type">TArray</a> :0)</code>
 
 </details>
 
@@ -3545,13 +3575,13 @@ Get the synchronized variable at `i` in `tarr`. Errors if out of bounds.
 ### Values
 
 #### <a href="#io-stubs-term-run-term-stub-value"><code>(RUN-TERM-STUB STUB-OP READ-LINE-INPUTS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/stubs/term.lisp#L115-L116">src</a></sub></sup><a name="io-stubs-term-run-term-stub-value"></a>
-<code>&forall; :A. <a href="#coalton-monad-freet-freet-type">FreeT</a> <a href="#io-stubs-term-termstubf-type">TermStubF</a> <a href="#coalton-monad-identity-identity-type">Identity</a> :A * <a href="#coalton-list-type">List</a> <a href="#coalton-string-type">String</a> &rarr; <a href="#coalton-classes-tuple-type">Tuple</a> (<a href="#coalton-list-type">List</a> <a href="#coalton-string-type">String</a>) :A</code>
+<code>&forall; :A. <a href="#coalton-monad-freet-freet-type">FreeT</a> <a href="#io-stubs-term-termstubf-type">TermStubF</a> <a href="#coalton-monad-identity-identity-type">Identity</a> :A * <a href="#coalton-list-type">List</a> <a href="#coalton-string-type">String</a> &rarr; #[(<a href="#coalton-list-type">List</a> <a href="#coalton-string-type">String</a>) :A]</code>
 
 
 ***
 
 #### <a href="#io-stubs-term-run-term-stubm-value"><code>(RUN-TERM-STUBM OPM READ-LINE-INPUTS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/stubs/term.lisp#L73-L112">src</a></sub></sup><a name="io-stubs-term-run-term-stubm-value"></a>
-<code>&forall; (:M (Type &rarr; Type)) :A. <a href="#coalton-classes-monad-class">Monad</a> :M &rArr; <a href="#coalton-monad-freet-freet-type">FreeT</a> <a href="#io-stubs-term-termstubf-type">TermStubF</a> :M :A * <a href="#coalton-list-type">List</a> <a href="#coalton-string-type">String</a> &rarr; :M (<a href="#coalton-classes-tuple-type">Tuple</a> (<a href="#coalton-list-type">List</a> <a href="#coalton-string-type">String</a>) :A)</code>
+<code>&forall; (:M (Type &rarr; Type)) :A. <a href="#coalton-classes-monad-class">Monad</a> :M &rArr; <a href="#coalton-monad-freet-freet-type">FreeT</a> <a href="#io-stubs-term-termstubf-type">TermStubF</a> :M :A * <a href="#coalton-list-type">List</a> <a href="#coalton-string-type">String</a> &rarr; :M #[(<a href="#coalton-list-type">List</a> <a href="#coalton-string-type">String</a>) :A]</code>
 
 
 ***
