@@ -14,6 +14,8 @@
   (:local-nicknames
    (:l #:coalton/list)
    (:bt #:io/utilities/bt-compat))
+  (:import-from #:io/utils
+   #:InvalidArgument)
   (:import-from #:coalton-library/experimental/do-control-loops
    #:collect
    #:foreach
@@ -70,13 +72,16 @@ Concurrent:
     Proxy)
 
   (declare fork-n-threads ((UnliftIo :r :m) (Threads :rt :t :r) (Concurrent :t Unit)
+                           (Exceptions :r)
                            => UFix * (UFix -> :r :a) -> :r (ConcurrentGroup :t Unit)))
   (define (fork-n-threads n-threads op)
     "Fork `n-threads` running `op` in a `ConcurrentGroup`. Passes a thread index,
 from [0, `n-threads`) to `op`."
-    (fork-group
-     (map ƒi.(fork-thread (op i))
-          (l:range 0 (1- n-threads)))))
+    (if (zero? n-threads)
+        (raise (InvalidArgument "Cannot fork zero threads."))
+        (fork-group
+         (map ƒi.(fork-thread (op i))
+              (l:range 0 (1- n-threads))))))
 
   (declare fork-group ((Threads :rt :t :m) (Concurrent :c :a)
                        => List (:m :c) -> :m (ConcurrentGroup :c :a)))

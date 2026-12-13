@@ -165,7 +165,7 @@ Concurrent:
         (op-payload (to-val task))
         (worker-op thread-index scheduler op-payload))))))
 
-  (declare new-worker-pool-with ((Threads :rt :t :i) (Concurrent :t Unit)
+  (declare new-worker-pool-with ((Threads :rt :t :i) (Concurrent :t Unit) (Exceptions :i)
                                  (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
                                  (Scheduler :s)
                                  => forall (:x)
@@ -321,8 +321,9 @@ Concurrent:
     "A pool of worker threads that execute `:i`-type IO operations submitted to the pool."
     (RunnerPool% (WorkerPool (:i Unit) :rt)))
 
-  (declare new-runner-pool-with ((Scheduler :s) (LiftIo :i :m) (Exceptions :m) (UnliftIo :i :i)
-                                 (Threads :rt :t :i) (Concurrent :t Unit)
+  (declare new-runner-pool-with ((Scheduler :s) (LiftIo :i :m) (UnliftIo :i :i)
+                                 (Threads :rt :t :i) (Concurrent :t Unit) (Exceptions :m)
+                                 (Exceptions :i)
                                  => UFix * :s (Task (:i Unit)) -> :m (RunnerPool :i :rt)))
   (define (new-runner-pool-with n-threads scheduler)
     "Create a new `RunnerPool` backed by `scheduler`.
