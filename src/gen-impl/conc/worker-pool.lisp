@@ -56,7 +56,13 @@
 (coalton-toplevel
 
   (repr :native cl:t)
-  (define-type (Task :a))
+  (define-type (Task :a)
+    "A task submitted to a worker pool. Can represent a raw task value, a chunk of tasks,
+or a shutdown sentinel.
+
+WARNING: For efficiency, `Task` erases the type of one-off tasks at runtime. As such,
+`Task` objects cannot be safely submitted into a `WorkerPool` themselves. This should
+never be required, in any case.")
 
   (inline)
   (declare shutdown (Void -> Task :a))
@@ -161,7 +167,10 @@ Concurrent:
                                  => forall (:x)
                                  UFix * :s (Task :a) * (:a -> :i :x) -> :m (WorkerPool :a :rt)))
   (define (new-worker-pool-with n-threads scheduler op-payload)
-    "Create a new `WorkerPool` backed by `scheduler`."
+    "Create a new `WorkerPool` backed by `scheduler`.
+
+This transfers ownership of `scheduler` to the `WorkerPool`. Nothing else should use
+`scheduler` after this."
     ;; CONCURRENT:
     ;; - Concurrent concerns are managed by the thread group.
     ;; - If the thread is stopped after the fork completes but before the return, then
@@ -312,15 +321,20 @@ Concurrent:
                                  (Threads :rt :t :i) (Concurrent :t Unit)
                                  => UFix * :s (Task (:i Unit)) -> :m (RunnerPool :i :rt)))
   (define (new-runner-pool-with n-threads scheduler)
-    "Create a new `RunnerPool` backed by `scheduler`."
+    "Create a new `RunnerPool` backed by `scheduler`.
+
+This transfers ownership of `scheduler` to the `WorkerPool`. Nothing else should use
+`scheduler` after this."
     (map RunnerPool%
          (new-worker-pool-with n-threads scheduler id)))
 
   (inline)
   (declare submit-job ((LiftIo :i :m) (UnliftIo :r :i) (LiftTo :r :m)
                        (Threads :rt :t :i)
-                       => RunnerPool :i :rt * :r Unit -> :m Unit))
-  (define (submit-job pool op)
+                       => RunnerPool :i :rt * :r Unit
+                       &key (:timeout-strategy TimeoutStrategy)
+                       -> :m Unit))
+  (define (submit-job pool op &key (timeout-strategy NoTimeout))
     "Submit an operation to the runner pool. Any jobs submitted after a shutdown request
 will be ignored.
 
@@ -334,7 +348,8 @@ Concurrent:
      (with-run-in-io
          (fn (run)
            (submit-task pool
-                        (run op))))))
+                        (run op)
+                        :timeout-strategy timeout-strategy)))))
   )
 
 (coalton-toplevel
