@@ -146,26 +146,27 @@ Concurrent:
 
 (coalton-toplevel
 
-  (inline)
   (declare worker-op ((BaseIo :i) (Threads :rt :t :i) (Scheduler :s) (Exceptions :i)
                       => forall (:b) UFix * :s (Task :a) * (:a -> :i :b) -> :i Unit))
   (define (worker-op thread-index scheduler op-payload)
-    (do
-     (task <- (take-item thread-index scheduler))
-     (cond
-      ((shutdown? task)
-       (pure Unit))
-      ((chunk? task)
+    (handle-all
+     (rec % ()
        (do
-        (lp:do-foreach (val (from-chunk task))
-          (try-all
-           (op-payload val)))
-        (worker-op thread-index scheduler op-payload)))
-      (True
-       (do
-        (try-all
-         (op-payload (to-val task)))
-        (worker-op thread-index scheduler op-payload))))))
+        (task <- (take-item thread-index scheduler))
+        (cond
+          ((shutdown? task)
+           (pure Unit))
+          ((chunk? task)
+           (do
+            (lp:do-foreach (val (from-chunk task))
+              (op-payload val))
+            (%)))
+          (True
+           (do
+            (op-payload (to-val task))
+            (%))))))
+     (fn ()
+       (worker-op thread-index scheduler op-payload))))
 
   (declare new-worker-pool-with ((Threads :rt :t :i) (Concurrent :t Unit) (Exceptions :i)
                                  (LiftIo :i :m) (UnliftIo :i :i) (Exceptions :m)
