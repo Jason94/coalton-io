@@ -23,7 +23,7 @@
 (coalton-fiasco-init #:coalton-io/tests/conc/worker-pool-fiasco)
 
 ;;;
-;;; Core WorkerPool tests
+;;; WorkerPool tests
 ;;; 
 
 (define-test test-worker-pool-submit-one-task ()
@@ -34,6 +34,23 @@
       (pool <-
        (do-new-worker-pool (a)
          (put-mvar result a)))
+      (submit-task pool 10)
+      (request-shutdown pool)
+      (await pool)
+      (try-take-mvar result))))
+  (is (== (Some 10) result)))
+
+(define-test test-worker-pool-task-raises ()
+  (let result =
+    (run-io!
+     (do
+      (result <- new-empty-mvar)
+      (pool <-
+       (do-new-worker-pool (a :n-threads 1)
+         (if (zero? a)
+             (raise (TE "Test Error"))
+             (put-mvar result a))))
+      (submit-task pool 0)
       (submit-task pool 10)
       (request-shutdown pool)
       (await pool)
@@ -76,7 +93,7 @@
           result)))
 
 ;;;
-;;; Core RunnerPool tests
+;;; RunnerPool tests
 ;;; 
 
 (define-test test-runner-pool-submit-one-job ()
@@ -92,3 +109,18 @@
       (try-take-mvar result)))) 
   (is (== (Some 10) result)))
 
+(define-test test-runner-pool-job-raises ()
+  (let result =
+    (run-io!
+     (try-all
+      (do
+       (result <- new-empty-mvar)
+       (pool <- (new-runner-pool :n-threads 1))
+       (do-submit-job_ (pool)
+         (raise (TE "Test Error")))
+       (do-submit-job_ (pool)
+         (put-mvar result 10))
+       (request-shutdown pool)
+       (await pool)
+       (try-take-mvar result)))) )
+  (is (== (Some (Some 10)) result)))
