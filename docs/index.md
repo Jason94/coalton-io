@@ -2232,7 +2232,7 @@ Create a new ParkingSet.
 
 ### Structs
 
-#### <a href="#io-gen-impl-conc-group-concurrentgroup-type"><code>ConcurrentGroup :C :A</code></a> <sup><sub>[STRUCT] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L36-L60">src</a></sub></sup><a name="io-gen-impl-conc-group-concurrentgroup-type"></a>
+#### <a href="#io-gen-impl-conc-group-concurrentgroup-type"><code>ConcurrentGroup :C :A</code></a> <sup><sub>[STRUCT] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L38-L62">src</a></sub></sup><a name="io-gen-impl-conc-group-concurrentgroup-type"></a>
 
 Handles masking, stopping, and awaiting a group of Concurrents as a unit. ConcurrentGroup
 does not pass messages/data. For more structured uses, see WorkerPool.
@@ -2271,7 +2271,7 @@ Concurrent:
 
 ### Values
 
-#### <a href="#io-gen-impl-conc-group-enclose-group-value"><code>(ENCLOSE-GROUP CONCURRENTS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L96-L100">src</a></sub></sup><a name="io-gen-impl-conc-group-enclose-group-value"></a>
+#### <a href="#io-gen-impl-conc-group-enclose-group-value"><code>(ENCLOSE-GROUP CONCURRENTS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L101-L105">src</a></sub></sup><a name="io-gen-impl-conc-group-enclose-group-value"></a>
 <code>&forall; :RT :T :C (:M (Type &rarr; Type)) :A. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :C :A) &rArr; <a href="#coalton-list-type">List</a> :C &rarr; :M (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :C :A)</code>
 
 Enclose already forked Concurrents in a ConcurrentGroup.
@@ -2282,7 +2282,7 @@ Warning: After calling, the enclosed Concurrents should only be managed through 
 
 ***
 
-#### <a href="#io-gen-impl-conc-group-fork-group-value"><code>(FORK-GROUP FORK-CONCURRENTS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L83-L92">src</a></sub></sup><a name="io-gen-impl-conc-group-fork-group-value"></a>
+#### <a href="#io-gen-impl-conc-group-fork-group-value"><code>(FORK-GROUP FORK-CONCURRENTS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L88-L97">src</a></sub></sup><a name="io-gen-impl-conc-group-fork-group-value"></a>
 <code>&forall; :RT :T (:M (Type &rarr; Type)) :C :A. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :C :A) &rArr; <a href="#coalton-list-type">List</a> (:M :C) &rarr; :M (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :C :A)</code>
 
 Run a list of IO operations that each forks a Concurrent. Enclose the forked Concurrents in a
@@ -2296,11 +2296,11 @@ Concurrent:
 
 ***
 
-#### <a href="#io-gen-impl-conc-group-fork-n-threads-value"><code>(FORK-N-THREADS N-THREADS OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L74-L79">src</a></sub></sup><a name="io-gen-impl-conc-group-fork-n-threads-value"></a>
-<code>&forall; (:M (Type &rarr; Type)) :RT (:R (Type &rarr; Type)) :A :T. (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :R) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) &rArr; <a href="#coalton-ufix-type">UFix</a> * (<a href="#coalton-ufix-type">UFix</a> &rarr; :R :A) &rarr; :R (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :T <a href="#coalton-unit-type">Unit</a>)</code>
+#### <a href="#io-gen-impl-conc-group-fork-n-threads-value"><code>(FORK-N-THREADS N-THREADS OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/concurrent-group.lisp#L77-L84">src</a></sub></sup><a name="io-gen-impl-conc-group-fork-n-threads-value"></a>
+<code>&forall; (:M (Type &rarr; Type)) :RT (:R (Type &rarr; Type)) :A :T. (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :R) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :R) &rArr; <a href="#coalton-ufix-type">UFix</a> * (<a href="#coalton-ufix-type">UFix</a> &rarr; :R :A) &rarr; :R (<a href="#io-gen-impl-conc-group-concurrentgroup-type">ConcurrentGroup</a> :T <a href="#coalton-unit-type">Unit</a>)</code>
 
 Fork `n-threads` running `op` in a `ConcurrentGroup`. Passes a thread index,
-from [0, `n-threads`) to `op`.
+from [0, `n-threads`) to `op`. Raises `InvalidArgument` if `n-threads` is zero.
 
 
 
@@ -2422,7 +2422,7 @@ Methods:
 
 ### Types
 
-#### <a href="#io-gen-impl-conc-worker-pool-runnerpool-type"><code>RunnerPool</code></a> <sup><sub>[TYPE] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L320-L322">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-runnerpool-type"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-runnerpool-type"><code>RunnerPool</code></a> <sup><sub>[TYPE] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L322-L324">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-runnerpool-type"></a>
 
 A pool of worker threads that execute `:i`-type IO operations submitted to the pool.
 
@@ -2439,7 +2439,11 @@ A pool of worker threads that execute `:i`-type IO operations submitted to the p
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-schedulermode-type"><code>SchedulerMode</code></a> <sup><sub>[TYPE] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L404-L406">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-schedulermode-type"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-schedulermode-type"><code>SchedulerMode</code></a> <sup><sub>[TYPE] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L407-L411">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-schedulermode-type"></a>
+
+Select a standard scheduler: `Unbounded` or `Bounded` with a positive capacity
+measured in scheduler entries (individual tasks, jobs, or chunks).
+
 <details>
 <summary>Instances</summary>
 
@@ -2490,7 +2494,7 @@ A pool of worker threads that execute :a values submitted to the pool.
 
 ### Values
 
-#### <a href="#io-gen-impl-conc-worker-pool-new-runner-pool-value"><code>(NEW-RUNNER-POOL)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L430-L441">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-runner-pool-value"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-new-runner-pool-value"><code>(NEW-RUNNER-POOL)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L435-L446">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-runner-pool-value"></a>
 <code>&forall; :T (:M (Type &rarr; Type)) (:I (Type &rarr; Type)) :RT. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) &rArr; &key (:n-threads <a href="#coalton-ufix-type">UFix</a>) (:scheduler-mode <a href="#io-gen-impl-conc-worker-pool-schedulermode-type">SchedulerMode</a>) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :I :RT)</code>
 
 Create a new `RunnerPool`. Can specify number of threads and the type of scheduler
@@ -2502,19 +2506,19 @@ Defaults to 4 worker threads and an Unbounded scheduler.
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-new-runner-pool-with-value"><code>(NEW-RUNNER-POOL-WITH N-THREADS SCHEDULER)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L327-L333">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-runner-pool-with-value"></a>
-<code>&forall; :T (:S (Type &rarr; Type)) (:I (Type &rarr; Type)) (:M (Type &rarr; Type)) :RT. (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) &rArr; <a href="#coalton-ufix-type">UFix</a> * :S (<a href="#io-gen-impl-conc-worker-pool-task-type">Task</a> (:I <a href="#coalton-unit-type">Unit</a>)) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :I :RT)</code>
+#### <a href="#io-gen-impl-conc-worker-pool-new-runner-pool-with-value"><code>(NEW-RUNNER-POOL-WITH N-THREADS SCHEDULER)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L330-L336">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-runner-pool-with-value"></a>
+<code>&forall; :T (:S (Type &rarr; Type)) (:I (Type &rarr; Type)) (:M (Type &rarr; Type)) :RT. (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) &rArr; <a href="#coalton-ufix-type">UFix</a> * :S (<a href="#io-gen-impl-conc-worker-pool-task-type">Task</a> (:I <a href="#coalton-unit-type">Unit</a>)) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :I :RT)</code>
 
 Create a new `RunnerPool` backed by `scheduler`.
 
-This transfers ownership of `scheduler` to the `WorkerPool`. Nothing else should use
+This transfers ownership of `scheduler` to the `RunnerPool`. Nothing else should use
 `scheduler` after this.
 
 
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-new-worker-pool-value"><code>(NEW-WORKER-POOL OP-PAYLOAD)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L413-L424">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-worker-pool-value"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-new-worker-pool-value"><code>(NEW-WORKER-POOL OP-PAYLOAD)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L418-L429">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-worker-pool-value"></a>
 <code>&forall; :RT (:M (Type &rarr; Type)) (:I (Type &rarr; Type)) :A :T :X. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) &rArr; (:A &rarr; :I :X) &key (:n-threads <a href="#coalton-ufix-type">UFix</a>) (:scheduler-mode <a href="#io-gen-impl-conc-worker-pool-schedulermode-type">SchedulerMode</a>) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT)</code>
 
 Create a new `WorkerPool`. Can specify number of threads and the type of scheduler
@@ -2526,8 +2530,8 @@ Defaults to 4 worker threads and an Unbounded scheduler.
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-new-worker-pool-with-value"><code>(NEW-WORKER-POOL-WITH N-THREADS SCHEDULER OP-PAYLOAD)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L173-L189">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-worker-pool-with-value"></a>
-<code>&forall; :RT (:M (Type &rarr; Type)) (:I (Type &rarr; Type)) :A (:S (Type &rarr; Type)) :T :X. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#coalton-ufix-type">UFix</a> * :S (<a href="#io-gen-impl-conc-worker-pool-task-type">Task</a> :A) * (:A &rarr; :I :X) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT)</code>
+#### <a href="#io-gen-impl-conc-worker-pool-new-worker-pool-with-value"><code>(NEW-WORKER-POOL-WITH N-THREADS SCHEDULER OP-PAYLOAD)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L175-L191">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-new-worker-pool-with-value"></a>
+<code>&forall; :RT (:M (Type &rarr; Type)) (:I (Type &rarr; Type)) :A (:S (Type &rarr; Type)) :T :X. (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) (<a href="#io-classes-thread-concurrent-class">Concurrent</a> :T <a href="#coalton-unit-type">Unit</a>) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :I) (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :I :I) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) (<a href="#io-classes-conc-scheduler-scheduler-class">Scheduler</a> :S) &rArr; <a href="#coalton-ufix-type">UFix</a> * :S (<a href="#io-gen-impl-conc-worker-pool-task-type">Task</a> :A) * (:A &rarr; :I :X) &rarr; :M (<a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT)</code>
 
 Create a new `WorkerPool` backed by `scheduler`.
 
@@ -2538,7 +2542,7 @@ This transfers ownership of `scheduler` to the `WorkerPool`. Nothing else should
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-submit-chunk-value"><code>(SUBMIT-CHUNK POOL TASKS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L213-L227">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-chunk-value"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-submit-chunk-value"><code>(SUBMIT-CHUNK POOL TASKS)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L215-L229">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-chunk-value"></a>
 <code>&forall; :T :A :RT :V (:M (Type &rarr; Type)). (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) (<a href="#coalton-iterator-intoiterator-class">IntoIterator</a> :V :A) &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT * :V &key (:timeout-strategy <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
 
 Submit a chunk of tasks to the worker pool. Any jobs submitted after a shutdown
@@ -2555,7 +2559,7 @@ Concurrent:
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-submit-indexed-chunks-value"><code>(SUBMIT-INDEXED-CHUNKS POOL START END CHUNK-SIZE)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L233-L260">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-indexed-chunks-value"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-submit-indexed-chunks-value"><code>(SUBMIT-INDEXED-CHUNKS POOL START END CHUNK-SIZE)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L235-L262">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-indexed-chunks-value"></a>
 <code>&forall; :T :RT (:M (Type &rarr; Type)). (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M) (<a href="#io-classes-exceptions-exceptions-class">Exceptions</a> :M) &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> <a href="#coalton-ufix-type">UFix</a> :RT * <a href="#coalton-ufix-type">UFix</a> * <a href="#coalton-ufix-type">UFix</a> * <a href="#coalton-ufix-type">UFix</a> &key (:timeout-strategy <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
 
 Submit chunks of indexed-work to the worker pool. The first chunk starts at `start`,
@@ -2572,7 +2576,7 @@ Concurrent:
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-submit-job-value"><code>(SUBMIT-JOB POOL OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L341-L356">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-job-value"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-submit-job-value"><code>(SUBMIT-JOB POOL OP)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L344-L359">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-job-value"></a>
 <code>&forall; :T (:I (Type &rarr; Type)) :RT (:R (Type &rarr; Type)) (:M (Type &rarr; Type)). (<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :R :I) (<a href="#coalton-monad-classes-liftto-class">LiftTo</a> :R :M) (<a href="#io-classes-thread-threads-class">Threads</a> :RT :T :I) &rArr; <a href="#io-gen-impl-conc-worker-pool-runnerpool-type">RunnerPool</a> :I :RT * :R <a href="#coalton-unit-type">Unit</a> &key (:timeout-strategy <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
 
 Submit an operation to the runner pool. Any jobs submitted after a shutdown request
@@ -2604,7 +2608,7 @@ Concurrent:
 
 ***
 
-#### <a href="#io-gen-impl-conc-worker-pool-submit-task-value"><code>(SUBMIT-TASK POOL TASK)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L195-L206">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-task-value"></a>
+#### <a href="#io-gen-impl-conc-worker-pool-submit-task-value"><code>(SUBMIT-TASK POOL TASK)</code></a> <sup><sub>[FUNCTION] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/gen-impl/conc/worker-pool.lisp#L197-L208">src</a></sub></sup><a name="io-gen-impl-conc-worker-pool-submit-task-value"></a>
 <code>&forall; :T :A :RT (:M (Type &rarr; Type)). <a href="#io-classes-thread-threads-class">Threads</a> :RT :T :M &rArr; <a href="#io-gen-impl-conc-worker-pool-workerpool-type">WorkerPool</a> :A :RT * :A &key (:timeout-strategy <a href="#io-classes-thread-timeoutstrategy-type">TimeoutStrategy</a>) &rarr; :M <a href="#coalton-unit-type">Unit</a></code>
 
 Submit a job to the worker pool. Any jobs submitted after a shutdown request will
@@ -2623,6 +2627,10 @@ Concurrent:
 ### Macros
 
 #### <a href="#io-gen-impl-conc-worker-pool-do-new-worker-pool-macro"><code>DO-NEW-WORKER-POOL ((TASK-SYM &amp;KEY N-THREADS SCHEDULER-MODE) &amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-gen-impl-conc-worker-pool-do-new-worker-pool-macro"></a>
+
+Create a worker pool with a handler written in `do` notation. Bind each task to
+`task-sym` and optionally specify `:n-threads` and `:scheduler-mode`.
+
 
 
 ***
