@@ -76,7 +76,7 @@ Concurrent:
                            => UFix * (UFix -> :r :a) -> :r (ConcurrentGroup :t Unit)))
   (define (fork-n-threads n-threads op)
     "Fork `n-threads` running `op` in a `ConcurrentGroup`. Passes a thread index,
-from [0, `n-threads`) to `op`."
+from [0, `n-threads`) to `op`. Raises `InvalidArgument` if `n-threads` is zero."
     (if (zero? n-threads)
         (raise (InvalidArgument "Cannot fork zero threads."))
         (fork-group

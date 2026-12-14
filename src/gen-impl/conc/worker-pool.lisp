@@ -328,7 +328,7 @@ Concurrent:
   (define (new-runner-pool-with n-threads scheduler)
     "Create a new `RunnerPool` backed by `scheduler`.
 
-This transfers ownership of `scheduler` to the `WorkerPool`. Nothing else should use
+This transfers ownership of `scheduler` to the `RunnerPool`. Nothing else should use
 `scheduler` after this."
     (map RunnerPool%
          (new-worker-pool-with n-threads scheduler id)))
@@ -403,6 +403,8 @@ Concurrent:
 
 (coalton-toplevel
   (define-type SchedulerMode
+    "Select a standard scheduler: `Unbounded` or `Bounded` with a positive capacity
+measured in scheduler entries (individual tasks, jobs, or chunks)."
     Unbounded
     (Bounded UFix))
 
@@ -443,6 +445,8 @@ Defaults to 4 worker threads and an Unbounded scheduler."
   )
 
 (defmacro do-new-worker-pool ((task-sym cl:&key n-threads scheduler-mode) cl:&body body)
+  "Create a worker pool with a handler written in `do` notation. Bind each task to
+`task-sym` and optionally specify `:n-threads` and `:scheduler-mode`."
   `(new-worker-pool
     (fn (,task-sym)
       (do
