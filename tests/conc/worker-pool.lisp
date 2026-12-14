@@ -76,7 +76,7 @@
   (is (== [0 1 2 3 4 5]
           result)))
 
-(define-test test-worker-pool-chunk-raises-continues-chunk ()
+(define-test test-worker-pool-chunk-raises-aborts-chunk ()
   (let result =
     (do-run-io!
       (vec <- (wrap-io (the (Vector UFix)
@@ -93,7 +93,7 @@
       (request-shutdown pool)
       (await pool)
       (pure vec)))
-  (is (== [0 0 2 3 4 5]
+  (is (== [0 0 0 3 4 5]
           result)))
 
 (define-test test-worker-pool-submit-indexed-chunks ()

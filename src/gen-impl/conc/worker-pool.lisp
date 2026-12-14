@@ -218,6 +218,8 @@ Concurrent:
 request will be ignored. If `tasks` is a bare `Iterator`, or any other instance of 
 `IntoIterator` that produces a shared, mutable iterator, then it will be consumed.
 
+If the worker operation raises an exception, the rest of the chunk will be skipped.
+
 Accepts an optional timeout.
 
 Concurrent:
@@ -237,6 +239,8 @@ Concurrent:
     "Submit chunks of indexed-work to the worker pool. The first chunk starts at `start`,
 and the last chunk ends at `end`, exclusive. Each chunk has size `chunk-size`, except the
 last, which has the remaining work.
+
+If the worker operation raises an exception, the rest of the chunk will be skipped.
 
 Any jobs submitted after a shutdown request will be ignored. Accepts an optional timeout.
 
