@@ -54,12 +54,12 @@ data structure, such as lock or atomic based ones)."
       (tvar <- (new-tvar 0))
       (let work-per-thread = (coalton/math:div workload n-threads))
       (scheduler <- (new-bounded-scheduler n-threads))
-      (pool <- (new-worker-pool n-threads scheduler))
+      (pool <- (new-runner-pool-with n-threads scheduler))
       ;; Run the benchmark
       (b:sample-io
        (do
         (do-repeat-io n-threads
-          (do-submit-job_ pool
+          (do-submit-job_ (pool)
             (do-repeat-io work-per-thread
               (do-run-tx
                 (modify-tvar tvar 1+)))))
@@ -91,12 +91,12 @@ synchronized data structure, such as lock or atomic based ones)."
       (let work-per-thread = (coalton/math:div workload n-threads))
       (let iterations-per-thread = (coalton/math:div work-per-thread 8))
       (scheduler <- (new-bounded-scheduler n-threads))
-      (pool <- (new-worker-pool n-threads scheduler))
+      (pool <- (new-runner-pool-with n-threads scheduler))
       ;; Run the benchmark
       (b:sample-io
        (do
         (do-repeat-io n-threads
-          (do-submit-job_ pool
+          (do-submit-job_ (pool)
             (do-repeat-io iterations-per-thread
               (do-run-tx
                 (modify-tvar tvar1 1+)
@@ -144,12 +144,12 @@ contention."
       (let work-per-thread = (coalton/math:div workload n-threads))
       (let iterations-per-thread = (coalton/math:div work-per-thread tarr-size))
       (scheduler <- (new-bounded-scheduler n-threads))
-      (pool <- (new-worker-pool n-threads scheduler))
+      (pool <- (new-runner-pool-with n-threads scheduler))
       ;; Run the benchmark
       (b:sample-io
        (do
         (do-repeat-io n-threads
-          (do-submit-job_ pool
+          (do-submit-job_ (pool)
             (do-repeat-io iterations-per-thread
               (do-times-io (i tarr-size)
                 (do-run-tx
@@ -179,12 +179,12 @@ case scenario for the STM."
       (tarr <- (tr:new-tarray n-threads 0))
       (let work-per-thread = (coalton/math:div workload n-threads))
       (scheduler <- (new-bounded-scheduler n-threads))
-      (pool <- (new-worker-pool n-threads scheduler))
+      (pool <- (new-runner-pool-with n-threads scheduler))
       ;; Run the benchmark
       (b:sample-io
        (do
         (do-loop-times (i n-threads)
-          (do-submit-job_ pool
+          (do-submit-job_ (pool)
             (do-repeat-io work-per-thread
               (do-run-tx
                 (x <- (tr:at# tarr i))
@@ -212,12 +212,12 @@ wakes."
       ;; Setup benchmark parameters and shared data
       (count <- (new-tvar 0))
       (scheduler <- (new-bounded-scheduler n-threads))
-      (pool <- (new-worker-pool n-threads scheduler))
+      (pool <- (new-runner-pool-with n-threads scheduler))
       ;; Run the benchmark
       (b:sample-io
        (do
         (do-loop-times (i n-threads)
-          (do-submit-job_ pool
+          (do-submit-job_ (pool)
             (do-loop-while
               (val <-
                 (do-run-tx

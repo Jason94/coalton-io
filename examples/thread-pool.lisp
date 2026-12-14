@@ -114,15 +114,14 @@
      (let data = (new-data))
      
      ;;;; Setup the worker pool
-     (scheduler <- (new-bounded-scheduler n-threads))
-     (pool <- (new-worker-pool_ n-threads scheduler))
+     (pool <-
+       (do-new-worker-pool (i :n-threads n-threads :scheduler-mode (Bounded n-threads))
+         (wrap-io
+          (write-out data i)
+          Unit)))
 
      ;;;; Send off the work
-     (do-submit-indexed-chunks_ pool (chunk (0 count chunk-size))
-       (wrap-io
-        (doiter (i chunk)
-          (write-out data i))
-        Unit))
+     (submit-indexed-chunks pool 0 count chunk-size)
 
      ;;;; Wait for finish, then cleanup
      

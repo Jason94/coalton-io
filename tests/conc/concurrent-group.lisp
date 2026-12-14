@@ -54,6 +54,16 @@
       (pure data))))
   (is (== [0 1] result)))
 
+(define-test test-fork-n-threads-exception-if-empty ()
+  (let result =
+    (do-run-io!
+      (try-all
+       (do
+        (do-fork-n-threads (i 0)
+          (pure i))
+        (pure "Success")))))
+  (is (== None result)))
+
 (define-test test-stop ()
   (let result =
     (run-io!

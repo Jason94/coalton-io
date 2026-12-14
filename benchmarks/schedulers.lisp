@@ -45,18 +45,18 @@
   ;; When the task count hits N-TASKS, the main thread immediately stops the benchmark timer.
   ;; Then it requests a shutdown and joins the pool.
   (declare benchmark-x-receives (Scheduler :s
-                                 => UFix * UFix * IO (:s (Optional (IO Unit))) -> Unit))
+                                 => UFix * UFix * IO (:s (Task (IO Unit))) -> Unit))
   (define (benchmark-x-receives n-tasks n-threads make-scheduler)
     (run-io!
      (do
       (scheduler <- make-scheduler)
       (completed-count <- (at:new-at-var 0))
-      (pool <- (new-worker-pool n-threads scheduler))
+      (pool <- (new-runner-pool-with n-threads scheduler))
       (sleep 15)
       (b:sample-io
        (do
         (do-repeat-io n-tasks
-          (do-submit-job_ pool
+          (do-submit-job_ (pool)
             (at:modify completed-count 1+)))
         (do-while-io
           (val <- (at:read completed-count))
@@ -74,7 +74,7 @@
   
   (declare benchmark-multi-producer-x-receives (Scheduler :s
                                                 => UFix * UFix * UFix
-                                                * IO (:s (Optional (IO Unit)))
+                                                * IO (:s (Task (IO Unit)))
                                                 -> Unit))
   (define (benchmark-multi-producer-x-receives n-tasks n-producers n-workers make-scheduler)
     (let tasks-per-producer = (force-ufix
@@ -87,7 +87,7 @@
       (ready-to-start <- (at:new-at-var False))
       (completed-count <- (at:new-at-var 0))
       ;; Start the worker pool
-      (pool <- (new-worker-pool n-workers scheduler))
+      (pool <- (new-runner-pool-with n-workers scheduler))
       ;; Start the producer threads
       (producers <-
         (fork-group (l:repeat n-producers
@@ -96,7 +96,7 @@
            (do-while-io
              (map not (at:read ready-to-start)))
            (do-repeat-io tasks-per-producer
-             (do-submit-job_ pool
+             (do-submit-job_ (pool)
                (at:modify completed-count 1+)))
            ))))
       ;; Wait for everything to start

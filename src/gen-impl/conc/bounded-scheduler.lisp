@@ -37,7 +37,7 @@
   (define (new-bounded-scheduler capacity)
     (if (== 0 capacity)
      (raise InvalidBoundedCapacityError)
-     (pure (BoundedScheduler% (new-bounded-mpmc-queue% capacity)))))
+     (wrap-io (BoundedScheduler% (new-bounded-mpmc-queue% capacity)))))
 
   (inline)
   (declare queue% (BoundedScheduler :a -> BoundedMpmcQueue :a))
