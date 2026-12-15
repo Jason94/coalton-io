@@ -21,7 +21,9 @@
    #:try
    #:try-all
    #:raise-result
+   #:lift-result
    #:raise-result-dynamic
+   #:lift-result-dynamic
    #:wrap-error_
    #:wrap-error
 

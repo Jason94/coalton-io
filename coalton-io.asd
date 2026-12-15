@@ -5,7 +5,7 @@
   :maintainer "Jason Walker"
   :mailto "Jason0@pm.me"
   :license "MIT"
-  :depends-on ("uiop" "coalton" "named-readtables" "atomics" "usocket" "usocket-server")
+  :depends-on ("uiop" "coalton" "named-readtables" "atomics" "usocket" "usocket-server" "precise-time")
   :components ((:module "src"
                 :serial t
                 :components
@@ -18,7 +18,8 @@
                   :components ((:file "bt-compat")
                                (:file "atom-compat")
                                (:file "memory-order")
-                               (:file "atomics")))
+                               (:file "atomics")
+                               (:file "garbage-compat")))
                  (:file "thread-exceptions")
                  ;; Load the two main "core classes" files first, before thread-impl/
                  (:file "classes/exceptions")
