@@ -28,8 +28,11 @@
    #:InvalidArgument
    #:Anything
    #:to-anything
+   #:to-anythingC
    #:from-anything
+   #:from-anythingC
    #:cl-nil
+   #:cl-nilC
    #:anything-nil?
    #:from-anything-opt
    #:anything-eq
@@ -120,15 +123,32 @@
       a))
 
   (inline)
+  (declare to-anythingC (:m :a -> :m Anything))
+  (define (to-anythingC a)
+    (lisp (-> :m Anything) (a)
+      a))
+
+  (inline)
   (declare from-anything (Anything -> :a))
   (define (from-anything a)
     (lisp (-> :a) (a)
       a))
 
   (inline)
+  (declare from-anythingC (:m Anything -> :m :a))
+  (define (from-anythingC a)
+    (lisp (-> :m :a) (a)
+      a))
+
+  (inline)
   (declare cl-nil Anything)
   (define cl-nil
     (lisp (-> Anything) ()
+      cl:nil))
+
+  (declare cl-nilC (Void -> :m Anything))
+  (define (cl-nilC)
+    (lisp (-> :m Anything) ()
       cl:nil))
 
   (inline)
