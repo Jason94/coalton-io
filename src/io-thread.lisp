@@ -13,8 +13,6 @@
    #:Stopped
    #:Running
 
-   #:IoThread
-
    ;; Re-exports from io/classes/thread
    #:Generation
    #:TimeoutStrategy

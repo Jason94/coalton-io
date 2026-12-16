@@ -4,6 +4,7 @@
    #:io/classes/monad-io
    #:io/io-impl/simple-io
    #:io/io-impl/runtime
+   #:io/io-impl/io-runtime/runtime
    )
   (:export
    ;; Re-exports from io/io-impl/simple-io
@@ -20,6 +21,9 @@
    #:try-dynamic-io
 
    #:with-run-in-io_
+
+   ;; Re-exports from io/io-impl/io-runtime/runtime
+   #:IoThread
 
    ;; Re-exports from io/io-impl/runtime
    #:IoRuntime
