@@ -260,7 +260,7 @@ them as exceptions.
 
 ### Classes
 
-#### <a href="#io-classes-monad-io-baseio-class"><code>BaseIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L61-L76">src</a></sub></sup><a name="io-classes-monad-io-baseio-class"></a>
+#### <a href="#io-classes-monad-io-baseio-class"><code>BaseIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L62-L77">src</a></sub></sup><a name="io-classes-monad-io-baseio-class"></a>
 <code><a href="#io-classes-monad-io-liftio-class">LiftIo</a> :M :M &rArr; <a href="#io-classes-monad-io-baseio-class">BaseIo</a> :M</code>
 
 
@@ -282,7 +282,7 @@ Methods:
 
 ***
 
-#### <a href="#io-classes-monad-io-liftio-class"><code>LiftIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L58-L59">src</a></sub></sup><a name="io-classes-monad-io-liftio-class"></a>
+#### <a href="#io-classes-monad-io-liftio-class"><code>LiftIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L59-L60">src</a></sub></sup><a name="io-classes-monad-io-liftio-class"></a>
 <code>(<a href="#io-classes-monad-io-monadio-class">MonadIo</a> :I) (<a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M) &rArr; <a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M</code>
 
 Methods:
@@ -301,7 +301,7 @@ Methods:
 
 ***
 
-#### <a href="#io-classes-monad-io-monadio-class"><code>MonadIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L53-L56">src</a></sub></sup><a name="io-classes-monad-io-monadio-class"></a>
+#### <a href="#io-classes-monad-io-monadio-class"><code>MonadIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L54-L57">src</a></sub></sup><a name="io-classes-monad-io-monadio-class"></a>
 <code><a href="#coalton-classes-monad-class">Monad</a> :M &rArr; <a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M</code>
 
 Methods:
@@ -320,7 +320,7 @@ Methods:
 
 ***
 
-#### <a href="#io-classes-monad-io-unliftio-class"><code>UnliftIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L78-L79">src</a></sub></sup><a name="io-classes-monad-io-unliftio-class"></a>
+#### <a href="#io-classes-monad-io-unliftio-class"><code>UnliftIo</code></a> <sup><sub>[CLASS] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L79-L80">src</a></sub></sup><a name="io-classes-monad-io-unliftio-class"></a>
 <code>(<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-baseio-class">BaseIo</a> :I) &rArr; <a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :M :I</code>
 
 Methods:
@@ -373,6 +373,20 @@ Example:
 NOTE: Unfortunately, there seems to be a type inference bug that requires
 putting in the full type of M-OP, not just (IO :a).
 
+
+
+
+***
+
+#### <a href="#io-classes-monad-io-unit-io-macro"><code>UNIT-IO (&amp;BODY BODY)</code></a> <sup><sub>[MACRO]</sub></sup><a name="io-classes-monad-io-unit-io-macro"></a>
+
+Wrap the execution of BODY in the IO monad, and return Unit.
+Supports any MonadIo instance. Usefuly to easily call `Void` functions.
+
+Example:
+  (wrap-io
+    (lisp (-> :a) (str)
+      (cl:print str))
 
 
 
@@ -442,7 +456,7 @@ Example:
 
 ### Structs
 
-#### <a href="#io-io-impl-io-runtime-runtime-iothread-type"><code>IoThread</code></a> <sup><sub>[STRUCT] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/io-runtime/runtime.lisp#L155-L171">src</a></sub></sup><a name="io-io-impl-io-runtime-runtime-iothread-type"></a>
+#### <a href="#io-io-impl-io-runtime-runtime-iothread-type"><code>IoThread</code></a> <sup><sub>[STRUCT] · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/io-runtime/runtime.lisp#L168-L184">src</a></sub></sup><a name="io-io-impl-io-runtime-runtime-iothread-type"></a>
 <details>
 <summary>Instances</summary>
 

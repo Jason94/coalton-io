@@ -261,7 +261,7 @@ exception is propogated instead of `body`&#39;s exception.
 
 `body` is wrapped in `do` notation.</p></div>
       <hr><h1 id=io-monad-io-package>Package <code>IO/MONAD-IO</code></h1><div class=classes-content>
-       <h3 class=classes-header>Classes</h3><h4 id=io-classes-monad-io-baseio-class><a href="#io-classes-monad-io-baseio-class"><code>BaseIo</code></a> <sup><sub>CLASS · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L61-L76">src</a></sub></sup></sub></sup></h4><code><a href="#io-classes-monad-io-liftio-class">LiftIo</a> :M :M &rArr; <a href="#io-classes-monad-io-baseio-class">BaseIo</a> :M</code><p class=docstring>A &#39;base&#39; IO implementation, which can be run to execute some
+       <h3 class=classes-header>Classes</h3><h4 id=io-classes-monad-io-baseio-class><a href="#io-classes-monad-io-baseio-class"><code>BaseIo</code></a> <sup><sub>CLASS · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L62-L77">src</a></sub></sup></sub></sup></h4><code><a href="#io-classes-monad-io-liftio-class">LiftIo</a> :M :M &rArr; <a href="#io-classes-monad-io-baseio-class">BaseIo</a> :M</code><p class=docstring>A &#39;base&#39; IO implementation, which can be run to execute some
 (potentially side-effectful) operation.</p><span>Methods:</span>
        <ul class=methods-list>
         <li class=methods-item><code>RUN! :: :M :A &rarr; :A</code><span><br>Run a (potentially) side-effectful operation. Throws any unhandled exceptions.</span>
@@ -269,7 +269,7 @@ exception is propogated instead of `body`&#39;s exception.
         <li class=methods-item><code>RUN-HANDLED! :: :M :A &rarr; <a href="#coalton-classes-result-type">Result</a> <a href="#io-utils-dynamic-type">Dynamic</a> :A</code><span><br>Run a (potentially) side-effectful operation. Returns any unhandled&#xA;exceptions as an (Err e).</span></ul><details>
         <summary>Instances</summary>
         <ul class=instances-list>
-         <li class=instances-item><code><a href="#io-classes-monad-io-baseio-class">BaseIo</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code></ul></details><h4 id=io-classes-monad-io-liftio-class><a href="#io-classes-monad-io-liftio-class"><code>LiftIo</code></a> <sup><sub>CLASS · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L58-L59">src</a></sub></sup></sub></sup></h4><code>(<a href="#io-classes-monad-io-monadio-class">MonadIo</a> :I) (<a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M) &rArr; <a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M</code><span>Methods:</span>
+         <li class=instances-item><code><a href="#io-classes-monad-io-baseio-class">BaseIo</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code></ul></details><h4 id=io-classes-monad-io-liftio-class><a href="#io-classes-monad-io-liftio-class"><code>LiftIo</code></a> <sup><sub>CLASS · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L59-L60">src</a></sub></sup></sub></sup></h4><code>(<a href="#io-classes-monad-io-monadio-class">MonadIo</a> :I) (<a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M) &rArr; <a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M</code><span>Methods:</span>
        <ul class=methods-list>
         <li class=methods-item><code>LIFT-IO :: :I :A &rarr; :M :A</code></ul><details>
         <summary>Instances</summary>
@@ -277,7 +277,7 @@ exception is propogated instead of `body`&#39;s exception.
          <li class=instances-item><code><a href="#io-classes-monad-io-liftio-class">LiftIo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
          <li class=instances-item><code><a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M &rArr; <a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I (<a href="#coalton-experimental-do-control-loops-adv-loopt-type">LoopT</a> :M)</code>
          <li class=instances-item><code><a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M &rArr; <a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I (<a href="#coalton-monad-environment-envt-type">EnvT</a> :ENV :M)</code>
-         <li class=instances-item><code><a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M &rArr; <a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I (<a href="#coalton-monad-statet-statet-type">StateT</a> :S :M)</code></ul></details><h4 id=io-classes-monad-io-monadio-class><a href="#io-classes-monad-io-monadio-class"><code>MonadIo</code></a> <sup><sub>CLASS · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L53-L56">src</a></sub></sup></sub></sup></h4><code><a href="#coalton-classes-monad-class">Monad</a> :M &rArr; <a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M</code><span>Methods:</span>
+         <li class=instances-item><code><a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M &rArr; <a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I (<a href="#coalton-monad-statet-statet-type">StateT</a> :S :M)</code></ul></details><h4 id=io-classes-monad-io-monadio-class><a href="#io-classes-monad-io-monadio-class"><code>MonadIo</code></a> <sup><sub>CLASS · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L54-L57">src</a></sub></sup></sub></sup></h4><code><a href="#coalton-classes-monad-class">Monad</a> :M &rArr; <a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M</code><span>Methods:</span>
        <ul class=methods-list>
         <li class=methods-item><code>WRAP-IO_ :: (Void &rarr; :A) &rarr; :M :A</code><span><br>Wrap a (potentially) side-effectful function in the monad.</span></ul><details>
         <summary>Instances</summary>
@@ -285,7 +285,7 @@ exception is propogated instead of `body`&#39;s exception.
          <li class=instances-item><code><a href="#io-classes-monad-io-monadio-class">MonadIo</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code>
          <li class=instances-item><code><a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M &rArr; <a href="#io-classes-monad-io-monadio-class">MonadIo</a> (<a href="#coalton-experimental-do-control-loops-adv-loopt-type">LoopT</a> :M)</code>
          <li class=instances-item><code><a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M &rArr; <a href="#io-classes-monad-io-monadio-class">MonadIo</a> (<a href="#coalton-monad-environment-envt-type">EnvT</a> :ENV :M)</code>
-         <li class=instances-item><code><a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M &rArr; <a href="#io-classes-monad-io-monadio-class">MonadIo</a> (<a href="#coalton-monad-statet-statet-type">StateT</a> :S :M)</code></ul></details><h4 id=io-classes-monad-io-unliftio-class><a href="#io-classes-monad-io-unliftio-class"><code>UnliftIo</code></a> <sup><sub>CLASS · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L78-L79">src</a></sub></sup></sub></sup></h4><code>(<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-baseio-class">BaseIo</a> :I) &rArr; <a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :M :I</code><span>Methods:</span>
+         <li class=instances-item><code><a href="#io-classes-monad-io-monadio-class">MonadIo</a> :M &rArr; <a href="#io-classes-monad-io-monadio-class">MonadIo</a> (<a href="#coalton-monad-statet-statet-type">StateT</a> :S :M)</code></ul></details><h4 id=io-classes-monad-io-unliftio-class><a href="#io-classes-monad-io-unliftio-class"><code>UnliftIo</code></a> <sup><sub>CLASS · <a href="https://github.com/Jason94/coalton-io/tree/master/src/classes/monad-io.lisp#L79-L80">src</a></sub></sup></sub></sup></h4><code>(<a href="#io-classes-monad-io-liftio-class">LiftIo</a> :I :M) (<a href="#io-classes-monad-io-baseio-class">BaseIo</a> :I) &rArr; <a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> :M :I</code><span>Methods:</span>
        <ul class=methods-list>
         <li class=methods-item><code>WITH-RUN-IN-IO :: ((:M :A &rarr; :I :A) &rarr; :I :B) &rarr; :M :B</code></ul><details>
         <summary>Instances</summary>
@@ -306,7 +306,13 @@ putting in the full type of M-OP, not just (IO :a).
     id=io-classes-monad-io-derive-lift-io-macro><a href="#io-classes-monad-io-derive-lift-io-macro"><code>DERIVE-LIFT-IO (MONAD-PARAM MONADT-FORM)</code></a> <sup><sub>MACRO</sub></sup></h4><p class=docstring>Automatically derive an instance of LiftIo for a monad transformer.
 
 Example:
-  (derive-lift-io :m (e:EnvT :e :m))</p><h4 id=io-classes-monad-io-wrap-io-macro><a href="#io-classes-monad-io-wrap-io-macro"><code>WRAP-IO (&amp;BODY BODY)</code></a> <sup><sub>MACRO</sub></sup></h4><p class=docstring>Wrap the execution of BODY in the IO monad.
+  (derive-lift-io :m (e:EnvT :e :m))</p><h4 id=io-classes-monad-io-unit-io-macro><a href="#io-classes-monad-io-unit-io-macro"><code>UNIT-IO (&amp;BODY BODY)</code></a> <sup><sub>MACRO</sub></sup></h4><p class=docstring>Wrap the execution of BODY in the IO monad, and return Unit.
+Supports any MonadIo instance. Usefuly to easily call `Void` functions.
+
+Example:
+  (wrap-io
+    (lisp (-&gt; :a) (str)
+      (cl:print str))</p><h4 id=io-classes-monad-io-wrap-io-macro><a href="#io-classes-monad-io-wrap-io-macro"><code>WRAP-IO (&amp;BODY BODY)</code></a> <sup><sub>MACRO</sub></sup></h4><p class=docstring>Wrap the execution of BODY in the IO monad.
 Supports any MonadIo instance.
 
 Example:
@@ -347,7 +353,7 @@ Example:
          <li class=instances-item><code><a href="#io-classes-monad-io-unliftio-class">UnliftIo</a> <a href="#io-io-impl-simple-io-io-type">IO</a> <a href="#io-io-impl-simple-io-io-type">IO</a></code></ul></details></div>
       <hr><div class=structs-content>
        <h3 class=structs-header>Structs</h3><h4
-    id=io-io-impl-io-runtime-runtime-iothread-type><a href="#io-io-impl-io-runtime-runtime-iothread-type"><code>IoThread</code></a> <sup><sub>STRUCT · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/io-runtime/runtime.lisp#L155-L171">src</a></sub></sup></sub></sup></h4><details>
+    id=io-io-impl-io-runtime-runtime-iothread-type><a href="#io-io-impl-io-runtime-runtime-iothread-type"><code>IoThread</code></a> <sup><sub>STRUCT · <a href="https://github.com/Jason94/coalton-io/tree/master/src/io-impl/io-runtime/runtime.lisp#L168-L184">src</a></sub></sup></sub></sup></h4><details>
         <summary>Instances</summary>
         <ul class=instances-list>
          <li class=instances-item><code><a href="#io-classes-thread-concurrent-class">Concurrent</a> <a href="#io-io-impl-io-runtime-runtime-iothread-type">IoThread</a> <a href="#coalton-unit-type">Unit</a></code>

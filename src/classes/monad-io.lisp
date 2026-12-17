@@ -22,6 +22,7 @@
    #:derive-monad-io
    #:wrap-io_
    #:wrap-io
+   #:unit-io
 
    #:BaseIo
    #:run!
@@ -151,6 +152,18 @@ Example:
     (lisp (-> :a) (str)
       (cl:print str))"
   `(wrap-io_ (fn () ,@body)))
+
+(defmacro unit-io (cl:&body body)
+  "Wrap the execution of BODY in the IO monad, and return Unit.
+Supports any MonadIo instance. Usefuly to easily call `Void` functions.
+
+Example:
+  (wrap-io
+    (lisp (-> :a) (str)
+      (cl:print str))"
+  `(wrap-io_ (fn ()
+               ,@body
+               Unit)))
 
 (defmacro run-as! (m-type m-op)
   "Run M-OP using the concrete RunIo M-TYPE. Useful for situations where

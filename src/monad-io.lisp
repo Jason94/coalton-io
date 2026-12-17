@@ -10,6 +10,7 @@
    #:derive-monad-io
    #:wrap-io_
    #:wrap-io
+   #:unit-io
 
    #:BaseIo
    #:run!
