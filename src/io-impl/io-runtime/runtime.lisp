@@ -25,6 +25,19 @@
    #:IoThread
 
    ;; Library Private
+
+   ;; -- Mask & Stop bitflags --
+   #:atomic-fetch-or
+   #:matches-flag
+   #:CLEAN
+   #:PENDING-KILL
+   #:has-pending-kill?
+   #:atomic-remove-pending-kill
+   #:masked-count
+   #:masked-once?
+   #:unmasked?
+   #:atomically-unmask!
+   
    #:*masking-enabled*
    #:current-thread!%
    #:is-thread?%
@@ -213,6 +226,12 @@
     (if (bt:cas! at-int old new)
         old
         (atomic-remove-pending-kill at-int)))
+
+  (inline)
+  (declare atomic-set-pending-kill (bt:AtomicInteger -> Word))
+  (define (atomic-set-pending-kill at-int)
+    "Atomically set the pending kill bit. Return the new bitmask."
+    (atomic-fetch-or at-int PENDING-KILL))
 
   (inline)
   (declare masked-count (Word -> Word))
@@ -713,7 +732,7 @@ just be limited to implementing only solutions #2 or #3.
   (inline)
   (declare stop!% (IoThread -> Void))
   (define (stop!% thread)
-    (let flag-state = (atomic-fetch-or (.flags thread) PENDING-KILL))
+    (let flag-state = (atomic-set-pending-kill (.flags thread)))
     (when (unmasked? flag-state)
       (interrupt-iothread% thread)))
 
