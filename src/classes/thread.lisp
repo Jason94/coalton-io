@@ -86,6 +86,8 @@
    #:get-runtime-for
 
    ;; Library Private
+   #:increment-gen
+   
    #:inject-runtime
    #:inject-runtime-unit
    #:wrap-io-with-runtime
@@ -104,10 +106,15 @@
 
 (coalton-toplevel
 
-  (derive Eq)
+  (derive Eq Ord)
   (repr :transparent)
   (define-type Generation
     (Generation Word))
+
+  (inline)
+  (declare increment-gen (Generation -> Generation))
+  (define (increment-gen (Generation g))
+    (Generation (1+ g)))
 
   (derive Eq)
   (define-type TimeoutStrategy
@@ -142,11 +149,6 @@ ThreadingException.
     "Strategy object controlling fork behavior (exception semantics + structured concurrency)."
     (unhandled UnhandledExceptionStrategy)
     (scope (ForkScope :t)))
-
-  (define-instance (Ord Generation)
-    (inline)
-    (define (<=> (Generation a) (Generation b))
-      (<=> a b)))
 
   (define-class (Runtime :r :t (:r -> :t))
     "This class doesn't represent data, but the type tells a Concurrent and

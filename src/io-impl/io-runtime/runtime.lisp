@@ -26,7 +26,7 @@
 
    ;; Library Private
 
-   ;; -- Mask & Stop bitflags --
+   ;; -- Mask & Stop bitflags -- (for GIO)
    #:atomic-fetch-or
    #:matches-flag
    #:CLEAN
@@ -37,6 +37,9 @@
    #:masked-once?
    #:unmasked?
    #:atomically-unmask!
+
+   ;; -- Parking -- (for GIO)
+   #:atomic-set-generation%!
    
    #:*masking-enabled*
    #:current-thread!%
@@ -739,11 +742,6 @@ just be limited to implementing only solutions #2 or #3.
   ;;;
   ;;; Parking & Unparking Threads
   ;;;
-
-  (inline)
-  (declare increment-gen (Generation -> Generation))
-  (define (increment-gen (Generation g))
-    (Generation (1+ g)))
 
   (declare atomic-set-generation%! (Generation * bt:AtomicInteger -> Void))
   (define (atomic-set-generation%! (Generation gen) atm)

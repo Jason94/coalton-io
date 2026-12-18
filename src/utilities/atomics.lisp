@@ -9,6 +9,8 @@
    (:c #:coalton-library/cell)
    (#:at #:atomics))
   (:export
+   #:spin-hint
+    
    #:Atomic
    #:new
    #:read
@@ -72,7 +74,19 @@
 #+sbcl
 (cl:declaim (sb-ext:freeze-type atomic-internal))
 
+#-sbcl
+(cl:defvar *sink* 0)
+
 (coalton-toplevel
+
+  (inline)
+  (declare spin-hint (Void -> Void))
+  (define (spin-hint)
+    (lisp (-> Void) ()
+      #+sbcl
+      (sb-ext:spin-loop-hint)
+      #-sbcl
+      (cl:incf *sink*)))
 
   (repr :native atomic-internal)
   (define-type (Atomic :a)
