@@ -6,6 +6,7 @@
    )
   (:import-from #:coalton/exception #:LispError)
   (:local-nicknames
+   (:pt #:org.shirakumo.precise-time)
    )
   (:export
    ;; Atomics
@@ -49,6 +50,9 @@
    #:interrupt
    #:destroy
    #:alive?
+
+   ;; System Time
+   #:monotonic-ms
    ))
 (in-package :io/utilities/bt-compat)
 
@@ -360,4 +364,10 @@ then continue with the interrupted path of execution."
   (define (alive? thread)
     "Returns True if `thread' has not finished or `destroy' has not been called on it."
     (lisp (-> Boolean) (thread)
-      (bt2:thread-alive-p thread))))
+      (bt2:thread-alive-p thread)))
+
+  (inline)
+  (declare monotonic-ms (Void -> F64))
+  (define (monotonic-ms)
+    (lisp (-> F64) ()
+      (cl:* 1000 (pt:get-monotonic-time/double)))))

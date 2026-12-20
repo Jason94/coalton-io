@@ -28,7 +28,9 @@
    #:try
    #:try-all
    #:raise-result
+   #:lift-result
    #:raise-result-dynamic
+   #:lift-result-dynamic
    #:wrap-error_
    #:wrap-error
 
@@ -127,6 +129,13 @@ exception to the program."
        (raise e))))
 
   (inline)
+  (declare lift-result ((Exceptions :m) (Exception :e) => Result :e :a -> :m :a))
+  (define (lift-result res)
+    (match res
+      ((Ok a) (pure a))
+      ((Err e) (raise e))))
+
+  (inline)
   (declare raise-result-dynamic (Exceptions :m => :m (Result Dynamic :a) -> :m :a))
   (define (raise-result-dynamic op)
     (matchM op
@@ -134,6 +143,13 @@ exception to the program."
        (pure a))
       ((Err dyn-e)
        (raise-dynamic dyn-e))))
+
+  (inline)
+  (declare lift-result-dynamic (Exceptions :m => Result Dynamic :a -> :m :a))
+  (define (lift-result-dynamic res)
+    (match res
+      ((Ok a) (pure a))
+      ((Err e) (raise-dynamic e))))
 
   (inline)
   (declare wrap-error_ (Exceptions :m => (Void -> :a) -> :m :a))
