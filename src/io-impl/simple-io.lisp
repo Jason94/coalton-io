@@ -215,7 +215,7 @@ all threads will be stopped by the main thread when `run-io!` completes."
          ;; It's VERY difficult to determinalistically test the thread runtime's
          ;; behavior for managing async exceptions outside of the wrap-io boundary.
          ;; To support those test cases, IO provides a conditional compilation
-         ;; mechanism to insert a 5 MS sleep during the >>= operation, which is
+         ;; mechanism to insert a semaphore wait during the >>= operation, which is
          ;; guaranteed to be outside of wrap-io.
          ;;
          ;; To trigger this, compile simple-io.lisp with feature :simple-io-debug-sleep
