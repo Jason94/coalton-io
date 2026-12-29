@@ -71,11 +71,10 @@
   (let result = (run-test))
 
   (lisp (-> Void) ()
-    (cl:let ((cl:*features* (cl:cons :simple-io-debug-sleep cl:*features*)))
-      (cl:compile-file "src/io-impl/simple-io.lisp"
-                       :output-file "tests/simple-io---sleep.fasl"
-                       :verbose cl:nil
-                       :print cl:nil))
+    (cl:compile-file "src/io-impl/simple-io.lisp"
+                     :output-file "tests/simple-io---sleep.fasl"
+                     :verbose cl:nil
+                     :print cl:nil)
     (cl:load "tests/simple-io---sleep.fasl"))
 
   (is (== result 0)))
