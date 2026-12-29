@@ -17,6 +17,7 @@
   (:import-from #:coalton-library/types
    #:RuntimeRepr)
   (:local-nicknames
+   (:bt #:io/utilities/bt-compat)
    (:r #:coalton-library/result)
    (:st #:coalton-library/monad/statet)
    (:env #:coalton-library/monad/environment)
@@ -52,14 +53,8 @@
 ;;; Debugging Helpers
 ;;;
 
-(defmacro compile-debug-sleep (sleep-ms)
-  "If environmental variable SIMPLE_IO_DEBUG_SLEEP = 'y', sleep for SLEEP-MS.
-See >>="
-  (cl:if (cl:equalp (uiop:getenv "SIMPLE_IO_DEBUG_SLEEP") "y")
-         `(lisp (-> Void) ()
-            (cl:format cl:t "~%Entering compile debug sleep~%")
-            (cl:sleep ,(cl:/ sleep-ms 1000.0)))
-         `Unit))
+#+simple-io-debug-sleep
+(cl:defparameter *debug-semaphore* (coalton (bt:new-sm)))
 
 ;;;
 ;;; Simple IO
@@ -220,12 +215,14 @@ all threads will be stopped by the main thread when `run-io!` completes."
          ;; It's VERY difficult to determinalistically test the thread runtime's
          ;; behavior for managing async exceptions outside of the wrap-io boundary.
          ;; To support those test cases, IO provides a conditional compilation
-         ;; mechanism to insert a 5 MS sleep during the >>= operation, which is
+         ;; mechanism to insert a semaphore wait during the >>= operation, which is
          ;; guaranteed to be outside of wrap-io.
          ;;
-         ;; To trigger this, set SIMPLE_IO_DEBUG_SLEEP = 'y' and compile simple-io.lisp
+         ;; To trigger this, compile simple-io.lisp with feature :simple-io-debug-sleep
          (let a = (f->a))
-         (compile-debug-sleep 5)
+         #+simple-io-debug-sleep
+         (bt:await-sm
+          (lisp (-> bt:Semaphore) () *debug-semaphore*)) 
          (run-io-unhandled! (fa->io-b a))))))
 
   (inline)

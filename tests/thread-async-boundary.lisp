@@ -45,32 +45,32 @@
     (lisp (-> Void) ()
       (cl:sleep (cl:/ 2.0 1000)))
     (run-io! (stop-thread thread))
+    (bt:signal
+     (lisp (-> bt:Semaphore) () io/io-impl/simple-io::*debug-semaphore*)
+     1)
     (lisp (-> Void) ()
       (cl:sleep (cl:/ 80.0 1000)))
 
-    (c:read result))
-  )
+    (c:read result)))
 
 (define-test test-stop-outside-wrap-io ()
   ;; See simple-io.lisp
   (lisp (-> Void) ()
-    (cl:setf (uiop:getenv "SIMPLE_IO_DEBUG_SLEEP") "y")
-    (cl:compile-file "src/io-impl/simple-io.lisp"
-                     :output-file "tests/simple-io---sleep.fasl"
-                     :verbose cl:nil
-                     :print cl:nil)
-    (cl:load "tests/simple-io---sleep.fasl")
-    (cl:compile-file "tests/thread-async-boundary.lisp"
-                     :output-file "tests/thread-async-boundary---sleep.fasl"
-                     :verbose cl:nil
-                     :print cl:nil)
-    (cl:load "tests/thread-async-boundary---sleep.fasl")
-    )
+    (cl:let ((cl:*features* (cl:cons :simple-io-debug-sleep cl:*features*)))
+      (cl:compile-file "src/io-impl/simple-io.lisp"
+                       :output-file "tests/simple-io---sleep.fasl"
+                       :verbose cl:nil
+                       :print cl:nil)
+      (cl:load "tests/simple-io---sleep.fasl")
+      (cl:compile-file "tests/thread-async-boundary.lisp"
+                       :output-file "tests/thread-async-boundary---sleep.fasl"
+                       :verbose cl:nil
+                       :print cl:nil)
+      (cl:load "tests/thread-async-boundary---sleep.fasl")))
 
   (let result = (run-test))
 
   (lisp (-> Void) ()
-    (cl:setf (uiop:getenv "SIMPLE_IO_DEBUG_SLEEP") "")
     (cl:compile-file "src/io-impl/simple-io.lisp"
                      :output-file "tests/simple-io---sleep.fasl"
                      :verbose cl:nil
